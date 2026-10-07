@@ -1,12 +1,280 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source "../**/*.blade.php";
 @source "../**/*.js";
-@source "../**/*.vue";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Noto Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-display: 'Figtree', 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+    /* Ana renk panelden (Ayarlar > Genel) gelir; layout'ta --brand olarak ezilir. */
+    --color-brand: var(--brand, #b91c1c);
+    --color-brand-dark: color-mix(in srgb, var(--brand, #b91c1c) 30%, #000);
+}
+
+@layer components {
+    .container-site {
+        @apply mx-auto w-full max-w-6xl px-4;
+    }
+
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50;
+    }
+
+    .btn-outline {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50;
+    }
+
+    .input {
+        @apply block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none;
+    }
+
+    .label {
+        @apply mb-1 block text-sm font-medium text-gray-700;
+    }
+
+    .card {
+        @apply overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm;
+    }
+
+    .section-title {
+        @apply mb-6 text-2xl font-bold text-gray-900;
+    }
+}
+
+/* Anasayfa slider'ı (components/hero-slider.blade.php) */
+.hero-slide {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1s ease, visibility 0s linear 1s;
+}
+.hero-slide[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 1s ease;
+    z-index: 10;
+}
+.hero-in {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(6px);
+}
+.hero-in-card {
+    opacity: 0;
+    transform: translateX(60px) scale(0.92) rotate(3deg);
+}
+.hero-slide[data-active] .hero-in,
+.hero-slide[data-active] .hero-in-card {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), filter 0.9s ease;
+    transition-delay: var(--d, 0ms);
+}
+.hero-slide[data-active] .hero-in-card {
+    transition-duration: 1.2s;
+    transition-delay: 300ms;
+}
+.hero-slide[data-active] .hero-kenburns {
+    animation: hero-kenburns 14s ease-out forwards;
+}
+.hero-float {
+    animation: hero-float 6s ease-in-out infinite;
+}
+.hero-glow {
+    animation: hero-glow 12s ease-in-out infinite;
+}
+.hero-tab[data-active] .hero-progress {
+    animation: hero-progress 7s linear forwards;
+}
+.hero-slider:hover .hero-progress {
+    animation-play-state: paused;
+}
+
+@keyframes hero-kenburns {
+    from { transform: scale(1.25) translate(0, 0); }
+    to { transform: scale(1.4) translate(-3%, -2%); }
+}
+@keyframes hero-float {
+    0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+    50% { transform: translateY(-14px) rotate(1deg); }
+}
+@keyframes hero-glow {
+    0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+    50% { transform: translate(60px, 40px) scale(1.15); opacity: 1; }
+}
+@keyframes hero-progress {
+    to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-slide[data-active] .hero-kenburns,
+    .hero-float,
+    .hero-glow {
+        animation: none;
+    }
+    .hero-in,
+    .hero-in-card {
+        transform: none;
+        filter: none;
+    }
+}
+
+@layer base {
+    h1, h2, h3, h4, .section-title {
+        font-family: var(--font-display);
+    }
+}
+
+/* Kaydırınca beliren bölümler (resources/js/app.js) */
+.js [data-reveal] {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--d, 0ms);
+}
+.js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .js [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* ---- Modern site arayüzü ---- */
+@theme {
+    --color-accent: #f5b942;
+}
+
+@layer components {
+    .nav-link {
+        @apply relative inline-flex items-center whitespace-nowrap px-2 py-2 text-[15px] font-semibold text-white/85 transition hover:text-white xl:px-3.5 xl:text-base;
+    }
+    .nav-link::after {
+        content: '';
+        @apply absolute inset-x-2 -bottom-0.5 xl:inset-x-3 h-0.5 origin-left scale-x-0 rounded bg-accent transition-transform duration-300;
+    }
+    .nav-link:hover::after,
+    .group:focus-within > .nav-link::after {
+        @apply scale-x-100;
+    }
+    .footer-title {
+        @apply mb-4 text-sm font-bold uppercase tracking-[0.15em] text-white;
+    }
+    .footer-link {
+        @apply text-slate-400 transition hover:text-white;
+    }
+    .eyebrow {
+        @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-brand;
+    }
+    .eyebrow::before {
+        content: '';
+        @apply h-0.5 w-6 rounded bg-brand;
+    }
+    .h-section {
+        @apply mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl;
+    }
+    .pill {
+        @apply inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition;
+    }
+}
+
+/* Kartlar: daha yumuşak köşe, hafif gölge */
+.card {
+    border-radius: 1.25rem;
+    border-color: rgb(226 232 240);
+}
+.input {
+    border-radius: 0.75rem;
+}
+.btn {
+    border-radius: 9999px;
+}
+
+/* Mobil menü (yükseklik animasyonu) */
+.mobile-menu {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.35s ease, visibility 0s linear 0.35s;
+}
+.mobile-menu > div {
+    overflow: hidden;
+    min-height: 0;
+}
+.mobile-menu.is-open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows 0.35s ease;
+}
+#menu-toggle[aria-expanded='true'] .menu-bar:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+#menu-toggle[aria-expanded='true'] .menu-bar:nth-child(2) { opacity: 0; }
+#menu-toggle[aria-expanded='true'] .menu-bar:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+#site-header.is-scrolled { box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.45); }
+
+/* Yukarı çık düğmesi */
+#to-top.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+
+/* WhatsApp düğmesi nabız halkası */
+.wa-fab { position: relative; }
+.wa-fab::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: #25d366;
+    z-index: -1;
+    animation: fab-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes fab-ping {
+    0% { transform: scale(1); opacity: 0.55; }
+    80%, 100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* Fareyi izleyen ışık (spotlight) kartları */
+.spot {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.spot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand) 16%, transparent), transparent 60%);
+}
+.spot:hover::before { opacity: 1; }
+
+/* Kademe sekmeleri */
+.tab-btn[aria-selected='true'] {
+    background: var(--brand);
+    color: #fff;
+    box-shadow: 0 10px 25px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+.tab-panel { display: none; }
+.tab-panel.is-active { display: grid; animation: tab-in 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes tab-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Kayan yazı bandı */
+.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Sayfa başlığı süzülen daireler */
+.orb { animation: hero-glow 12s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    .marquee, .wa-fab::before, .orb { animation: none; }
 }

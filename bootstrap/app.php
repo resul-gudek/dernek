@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->validateCsrfTokens(except: ['paytr/callback']);
+
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('uye', 'uye/*')
+            ? route('member.login')
+            : route('filament.admin.auth.login'));
+
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('uye', 'uye/*')
+            ? route('member.dashboard')
+            : '/yonetim');
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

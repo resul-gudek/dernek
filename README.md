@@ -1,66 +1,54 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Dernek Yönetim Sistemi
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Dernekler için web sitesi, üye/aidat yönetimi, online aidat ödemesi (PayTR) ve toplu SMS/e-posta.
+Laravel 12 + Filament 5 + MySQL/SQLite.
 
-## About Laravel
+## Modüller
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Bölüm | Özellikler |
+|---|---|
+| **Yönetim paneli** (`/yonetim`) | Rol bazlı erişim: Süper Admin, Yönetici, Muhasebe, Editör |
+| Üyelik | Üye kaydı, online başvuru → onay, panel daveti, Excel içe/dışa aktarma, T.C. no şifreli saklanır |
+| Aidat & Ödemeler | Aidat dönemi → aktif üyeleri toplu borçlandırma, nakit/havale tahsilat, PayTR ödemeleri, gecikme takibi |
+| İletişim | Toplu SMS / e-posta (hedef kitle, şablon değişkenleri, gönderim raporu), gelen mesajlar |
+| İçerik | Sayfalar, haberler, duyurular, etkinlikler, foto galeri, faaliyet raporları, slider, menüler |
+| Ayarlar | Genel, iletişim/sosyal medya, PayTR, SMS, SMTP, bakım modu, KVKK metni |
+| **Üye paneli** (`/uye`) | Giriş (e-posta veya telefon), aidatları görme, kredi kartıyla ödeme, profil |
+| **Site** | Ana sayfa, içerik sayfaları, arama, iletişim formu, üyelik başvurusu, sitemap.xml |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Geliştirme ortamı
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+composer install
+npm install && npm run build
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed          # roller + Süper Admin (şifre ekrana yazılır)
+php artisan db:seed --class=DemoSeeder   # isteğe bağlı örnek veri (uye@dernek.test / password)
+php artisan storage:link
+composer run dev                    # sunucu + kuyruk + vite
+php artisan test
+```
 
-## Learning Laravel
+> Windows'ta proje yolu Türkçe karakter içeriyorsa (`C:\Users\ResulGüdek\...`) PHPUnit ve `php artisan serve`
+> yolu okuyamaz. Kısa yolu kullanın: `cd C:\Users\RESULG~1\dernek` → `php vendor/bin/phpunit`,
+> sunucu için `cd public && php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Canlıya alma (cPanel)
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+1. PHP 8.3+ (intl, gd, zip, pdo_mysql, fileinfo eklentileri açık) ve bir MySQL veritabanı oluşturun.
+2. Projeyi `public_html` dışına yükleyin (ör. `~/dernek`), `public/` içeriğini `public_html`'e bağlayın
+   (alan adının kök dizinini `~/dernek/public` yapmak en temizidir).
+3. `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://...`, `DB_*` (mysql), `MAIL_*`.
+4. `composer install --no-dev -o`, `php artisan migrate --force --seed`, `php artisan storage:link`,
+   `php artisan config:cache route:cache view:cache filament:optimize`.
+5. Cron (her dakika): `* * * * * cd ~/dernek && php artisan schedule:run >> /dev/null 2>&1`
+   — gecikmiş aidat işaretleme ve toplu mesaj kuyruğu bununla çalışır.
+6. PayTR Mağaza Paneli → Bildirim URL: `https://alanadi/paytr/callback`. Bilgileri panelde *Ayarlar → Online Ödeme* sayfasına girin.
+7. Sunucu bir proxy/CDN (ör. Cloudflare) arkasındaysa `bootstrap/app.php` içinde
+   `$middleware->trustProxies(at: [...proxy IP'leri...])` ekleyin; aksi halde PayTR'ye yanlış IP gider.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Eski sistemden notlar
 
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Eski site (`Downloads/well-known`) ionCube ile şifrelenmiş ticari bir CMS idi ve geliştirilemiyordu. Yalnızca özellik
+listesi, PayTR akışı ve SMS XML formatı referans alındı (SMS ayarlarında "XML API (eski sistemle uyumlu)").
+Eski dosyalarda açık duran **veritabanı şifresi, PayTR anahtarları, SMTP ve SMS şifreleri değiştirilmelidir.**
