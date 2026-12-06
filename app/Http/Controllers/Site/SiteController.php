@@ -7,7 +7,6 @@ use App\Models\Gallery;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Slider;
-use App\Models\Tag;
 use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,9 +18,13 @@ class SiteController extends Controller
     {
         return view('site.home', [
             'sliders' => Slider::where('is_active', true)->orderBy('sort')->with('media')->get(),
-            'posts' => Post::published()->withTag(Tag::NEWS)->with('media', 'tags')->latest('published_at')->take(6)->get(),
-            'announcements' => Post::published()->withTag(Tag::ANNOUNCEMENT)->latest('published_at')->take(5)->get(),
-            'events' => Post::published()->withTag(Tag::EVENT)->upcoming()->with('media')->take(3)->get(),
+            // Gündem: öne çıkanlar, sonra tarihi olan içerikler en güncelden eskiye (etkinlikte etkinlik tarihi,
+            // haberde yayın tarihi); belirli tarihi olmayan düzenli etkinlikler en sonda.
+            'posts' => Post::published()->with('media', 'tags')
+                ->orderByDesc('is_featured')
+                ->orderByRaw('CASE WHEN starts_at IS NULL AND recurrence IS NOT NULL THEN 1 ELSE 0 END')
+                ->orderByRaw('COALESCE(starts_at, published_at) DESC')
+                ->take(4)->get(),
             'galleries' => Gallery::published()->with('media')->latest('published_at')->take(4)->get(),
         ]);
     }
@@ -58,13 +61,18 @@ class SiteController extends Controller
 
     public function sitemap(): Response
     {
-        $urls = collect([route('home'), route('posts.index'), route('announcements.index'), route('events.index'),
-            route('galleries.index'), route('reports.index'), route('contact'), route('application')])
-            ->map(fn ($url) => ['loc' => $url, 'lastmod' => null])
-            ->merge(Page::published()->get()->map(fn ($m) => ['loc' => route('page', $m), 'lastmod' => $m->updated_at]))
-            ->merge(Post::published()->get()->map(fn ($m) => ['loc' => route('posts.show', $m), 'lastmod' => $m->updated_at]))
-            ->merge(Gallery::published()->get()->map(fn ($m) => ['loc' => route('galleries.show', $m), 'lastmod' => $m->updated_at]));
+        // Yalnızca adres için gereken sütunlar çekilir (içerik gövdeleri belleğe alınmaz).
+        $columns = ['id', 'slug', 'updated_at'];
 
-        return response()->view('site.sitemap', ['urls' => $urls])->header('Content-Type', 'application/xml');
+        $urls = collect([route('home'), route('feed'), route('posts.index'), route('announcements.index'), route('events.index'),
+            route('galleries.index'), route('reports.index'), route('contact'), route('volunteer'), route('application'), route('kvkk')])
+            ->map(fn ($url) => ['loc' => $url, 'lastmod' => null])
+            ->merge(Page::published()->get($columns)->map(fn ($m) => ['loc' => route('page', $m), 'lastmod' => $m->updated_at]))
+            ->merge(Post::published()->get($columns)->map(fn ($m) => ['loc' => route('posts.show', $m), 'lastmod' => $m->updated_at]))
+            ->merge(Gallery::published()->get($columns)->map(fn ($m) => ['loc' => route('galleries.show', $m), 'lastmod' => $m->updated_at]));
+
+        return response()->view('site.sitemap', ['urls' => $urls])
+            ->header('Content-Type', 'application/xml')
+            ->header('Cache-Control', 'public, max-age=3600');
     }
 }

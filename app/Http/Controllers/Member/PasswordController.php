@@ -57,6 +57,8 @@ class PasswordController extends Controller
             return back()->withErrors(['email' => 'Bağlantı geçersiz veya süresi dolmuş. Lütfen yeni bağlantı isteyin.']);
         }
 
+        $request->session()->regenerate();
+
         return redirect()->route('member.dashboard')->with('success', 'Şifreniz kaydedildi.');
     }
 }

@@ -18,9 +18,15 @@ class ContactSettings extends Settings
 
     public ?string $instagram;
 
+    public ?string $instagram_secondary = null;
+
+    public ?string $instagram_secondary_label = null;
+
     public ?string $x;
 
     public ?string $youtube;
+
+    public ?string $nsosyal = null;
 
     public ?string $youtube_channel_id;
 

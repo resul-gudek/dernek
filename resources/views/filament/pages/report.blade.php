@@ -37,6 +37,18 @@
         </x-filament::section>
     @endif
 
+    {{-- Tarih aralığı değişirken sonuçların yerine iskelet gösterilir --}}
+    <div wire:loading.delay.block wire:target="from, until, setRange" style="display: none;">
+        <div class="rp-stats" style="margin-bottom: 1.5rem;">
+            @foreach (range(1, 3) as $i)
+                <x-filament::loading-section height="6.5rem" />
+            @endforeach
+        </div>
+        <x-filament::loading-section height="18rem" />
+    </div>
+
+    <div wire:loading.delay.remove wire:target="from, until, setRange">
+    <div style="display: grid; gap: 1.5rem;">
     <div class="rp-stats">
         @foreach ($this->getStats() as $stat)
             <x-filament::section class="rp-stat">
@@ -68,4 +80,6 @@
             @endif
         </x-filament::section>
     @endforeach
+    </div>
+    </div>
 </x-filament-panels::page>

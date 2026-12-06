@@ -54,6 +54,11 @@ class MeetingCalendar extends Page
 
     private function firstOfMonth(): CarbonImmutable
     {
+        // $month tarayıcıdan değiştirilebilen bir Livewire alanıdır; geçersizse bu aya dön.
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month)) {
+            $this->month = now()->format('Y-m');
+        }
+
         return CarbonImmutable::createFromFormat('Y-m-d', $this->month.'-01')->startOfDay();
     }
 

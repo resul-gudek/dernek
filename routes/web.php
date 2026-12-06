@@ -18,9 +18,10 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
     Route::get('/', [SiteController::class, 'home'])->name('home');
     Route::get('sayfa/{page}', [SiteController::class, 'page'])->name('page');
     Route::get('kvkk', [SiteController::class, 'kvkk'])->name('kvkk');
-    Route::get('ara', [SiteController::class, 'search'])->name('search');
+    Route::get('ara', [SiteController::class, 'search'])->middleware('throttle:30,1')->name('search');
     Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
+    Route::get('gundem', [ContentController::class, 'feed'])->name('feed');
     Route::get('haberler', [ContentController::class, 'posts'])->name('posts.index');
     Route::get('etiket/{tag}', [ContentController::class, 'tag'])->name('posts.tag');
     Route::get('haberler/kategori/{slug}', [ContentController::class, 'legacyCategory']);
@@ -35,6 +36,8 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
 
     Route::get('iletisim', [FormController::class, 'contact'])->name('contact');
     Route::post('iletisim', [FormController::class, 'sendContact'])->middleware('throttle:5,10')->name('contact.send');
+    Route::get('gonullu-ol', [FormController::class, 'volunteer'])->name('volunteer');
+    Route::post('gonullu-ol', [FormController::class, 'submitVolunteer'])->middleware('throttle:5,10')->name('volunteer.submit');
     Route::get('uyelik-basvurusu', [FormController::class, 'application'])->name('application');
     Route::post('uyelik-basvurusu', [FormController::class, 'submitApplication'])->middleware('throttle:5,10')->name('application.submit');
 
@@ -46,7 +49,7 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
             Route::get('sifremi-unuttum', [PasswordController::class, 'request'])->name('password.request');
             Route::post('sifremi-unuttum', [PasswordController::class, 'email'])->middleware('throttle:5,10')->name('password.email');
             Route::get('sifre-belirle/{token}', [PasswordController::class, 'reset'])->name('password.reset');
-            Route::post('sifre-belirle', [PasswordController::class, 'update'])->name('password.update');
+            Route::post('sifre-belirle', [PasswordController::class, 'update'])->middleware('throttle:10,10')->name('password.update');
         });
 
         Route::middleware('auth:member')->group(function () {
@@ -55,7 +58,7 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
             Route::get('aidatlarim', [DashboardController::class, 'dues'])->name('dues');
             Route::get('profil', [DashboardController::class, 'profile'])->name('profile');
             Route::put('profil', [DashboardController::class, 'updateProfile'])->name('profile.update');
-            Route::put('sifre', [DashboardController::class, 'updatePassword'])->name('profile.password');
+            Route::put('sifre', [DashboardController::class, 'updatePassword'])->middleware('throttle:10,10')->name('profile.password');
             Route::post('odeme', [PaymentController::class, 'start'])->middleware('throttle:10,1')->name('payment.start');
             Route::get('odeme/{payment}', [PaymentController::class, 'show'])->name('payment.show');
         });

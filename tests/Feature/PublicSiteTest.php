@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Models\VolunteerApplication;
 use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -73,6 +74,32 @@ class PublicSiteTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertSame(1, ContactMessage::count());
+    }
+
+    public function test_volunteer_form_stores_application(): void
+    {
+        $this->get(route('volunteer'))->assertOk();
+
+        $data = ['name' => 'Ayşe Kaya', 'phone' => '0532 111 22 33', 'level' => 'Lise', 'city' => 'Tekirdağ', 'kvkk' => '1'];
+
+        $this->post(route('volunteer.submit'), $data)->assertRedirect(route('volunteer'))->assertSessionHas('success');
+        $this->assertSame('Ayşe Kaya', VolunteerApplication::sole()->name);
+
+        // Geçersiz telefon ve onaylanmamış aydınlatma metni reddedilir
+        $this->post(route('volunteer.submit'), ['phone' => '<script>', 'kvkk' => null] + $data)->assertSessionHasErrors(['phone', 'kvkk']);
+        // Bot tuzağı doluysa kayıt oluşmaz
+        $this->post(route('volunteer.submit'), $data + ['website' => 'http://spam.test'])->assertSessionHas('success');
+        $this->assertSame(1, VolunteerApplication::count());
+    }
+
+    public function test_responses_carry_security_headers_and_sitemap_lists_new_pages(): void
+    {
+        $this->get('/')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        $this->get('/sitemap.xml')->assertOk()->assertSee(route('volunteer'))->assertSee(route('feed'));
     }
 
     public function test_maintenance_mode_blocks_visitors_but_not_admins(): void

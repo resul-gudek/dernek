@@ -3,7 +3,7 @@
         <form method="POST" action="{{ route('member.password.email') }}" class="card mx-auto max-w-md space-y-4 p-8">
             @csrf
             <h1 class="text-2xl font-bold">Şifre Belirle / Sıfırla</h1>
-            <p class="text-sm text-gray-500">Dernekte kayıtlı e-posta adresinizi girin, şifre belirleme bağlantısı gönderelim. E-posta adresiniz kayıtlı değilse dernek ile iletişime geçin.</p>
+            <p class="text-sm text-slate-500">Dernekte kayıtlı e-posta adresinizi girin, şifre belirleme bağlantısı gönderelim. E-posta adresiniz kayıtlı değilse dernek ile iletişime geçin.</p>
             <div>
                 <label class="label" for="email">E-posta</label>
                 <input id="email" type="email" name="email" value="{{ old('email') }}" class="input" required autofocus>

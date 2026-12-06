@@ -8,6 +8,7 @@ use App\Models\Slider;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -49,9 +50,12 @@ class SliderResource extends Resource
             TextInput::make('title')->label('Başlık')->required(),
             TextInput::make('subtitle')->label('Alt başlık'),
             TextInput::make('eyebrow')->label('Üst etiket')->placeholder('Örn. Yeni Sayı, Etkinlik, Duyuru')->maxLength(40),
-            TextInput::make('link')->label('Bağlantı')->placeholder('/haber/ornek veya https://...'),
+            TextInput::make('link')->label('Bağlantı')->placeholder('/haber/ornek veya https://...')->maxLength(255)
+                ->regex('~^(/|https?://)~i')->validationMessages(['regex' => 'Bağlantı / veya https:// ile başlamalıdır.']),
             TextInput::make('button_text')->label('Buton yazısı')->placeholder('Detaylı Bilgi')->maxLength(30),
             Toggle::make('is_active')->label('Aktif')->default(true)->inline(false),
+            TextInput::make('highlight')->label('Öne çıkan not')->placeholder('Örn. 10 öğrenciye 1 haftalık Umre ödülü!')->columnSpanFull(),
+            KeyValue::make('facts')->label('Bilgi kutuları')->keyLabel('Başlık')->valueLabel('Değer')->reorderable()->columnSpanFull(),
             SpatieMediaLibraryFileUpload::make('image')
                 ->label('Görsel (önerilen 1920x700)')
                 ->collection('image')

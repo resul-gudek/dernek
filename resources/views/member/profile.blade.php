@@ -13,7 +13,7 @@
             </div>
             <div>
                 <label class="label" for="phone">Cep telefonu</label>
-                <input id="phone" name="phone" value="{{ old('phone', $member->phone) }}" class="input" required>
+                <input id="phone" type="tel" name="phone" value="{{ old('phone', $member->phone) }}" placeholder="05xx xxx xx xx" maxlength="20" autocomplete="tel" class="input" required>
                 @error('phone')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>

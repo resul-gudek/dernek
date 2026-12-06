@@ -62,6 +62,8 @@ class MenuItemResource extends Resource
                 ->required()
                 ->placeholder('/hakkimizda, /haberler veya https://...')
                 ->helperText('Sayfalar için: /sayfa/{slug}. Diğer: /haberler, /duyurular, /etkinlikler, /galeri, /faaliyet-raporlari, /iletisim, /uyelik-basvurusu'),
+            TextInput::make('description')->label('Kısa açıklama')->maxLength(120)->columnSpanFull()
+                ->helperText('İsteğe bağlı. Üst menüde '.(MenuItem::MEGA_THRESHOLD + 1).' ve üzeri alt öğesi olan başlıklar geniş panel olarak açılır; açıklama orada başlığın altında görünür.'),
             TextInput::make('sort')->label('Sıra')->numeric()->default(0),
             Toggle::make('open_in_new_tab')->label('Yeni sekmede aç')->inline(false),
         ]);

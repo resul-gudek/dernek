@@ -20,6 +20,12 @@ class GeneralSettings extends Settings
 
     public ?string $kvkk_text;
 
+    public bool $announcement_enabled;
+
+    public ?string $announcement_text;
+
+    public ?string $announcement_url;
+
     public static function group(): string
     {
         return 'general';

@@ -4,16 +4,16 @@
     @endif
 
     <section class="card">
-        <div class="border-b border-gray-100 px-5 py-4">
+        <div class="border-b border-slate-100 px-5 py-4">
             <h2 class="font-semibold">Ödenmemiş Aidatlar</h2>
         </div>
         @if ($unpaid->isEmpty())
-            <p class="px-5 py-4 text-sm text-gray-500">Ödenmemiş aidatınız bulunmuyor.</p>
+            <p class="px-5 py-4 text-sm text-slate-500">Ödenmemiş aidatınız bulunmuyor.</p>
         @else
             <form method="POST" action="{{ route('member.payment.start') }}" id="pay-form">
                 @csrf
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                    <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
                         <tr>
                             @if ($onlinePayment)<th class="w-10 px-5 py-2"></th>@endif
                             <th class="px-5 py-2">Açıklama</th>
@@ -21,7 +21,7 @@
                             <th class="px-5 py-2 text-right">Tutar</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-slate-100">
                         @foreach ($unpaid as $due)
                             <tr>
                                 @if ($onlinePayment)
@@ -40,7 +40,7 @@
                     </tbody>
                 </table>
                 @if ($onlinePayment)
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-gray-100 px-5 py-4">
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-5 py-4">
                         <p class="text-sm">Seçilen toplam: <span id="pay-total" class="text-lg font-bold">{{ Number::currency($unpaid->sum('amount'), 'TRY') }}</span></p>
                         <button class="btn"><i class="fa-solid fa-credit-card mr-1"></i> Kredi Kartı ile Öde</button>
                     </div>
@@ -57,22 +57,22 @@
                         })();
                     </script>
                 @else
-                    <p class="border-t border-gray-100 px-5 py-4 text-sm text-gray-500">Online ödeme şu anda kapalı. Ödemenizi dernek hesabına havale ile veya elden yapabilirsiniz.</p>
+                    <p class="border-t border-slate-100 px-5 py-4 text-sm text-slate-500">Online ödeme şu anda kapalı. Ödemenizi dernek hesabına havale ile veya elden yapabilirsiniz.</p>
                 @endif
             </form>
         @endif
     </section>
 
     <section class="card mt-6">
-        <div class="border-b border-gray-100 px-5 py-4">
+        <div class="border-b border-slate-100 px-5 py-4">
             <h2 class="font-semibold">Ödeme Geçmişi</h2>
         </div>
         <table class="w-full text-sm">
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-slate-100">
                 @forelse ($payments as $payment)
                     <tr>
                         <td class="px-5 py-3">{{ $payment->created_at->format('d.m.Y H:i') }}</td>
-                        <td class="px-5 py-3 text-gray-600">{{ $payment->dues->pluck('description')->join(', ') }}</td>
+                        <td class="px-5 py-3 text-slate-600">{{ $payment->dues->pluck('description')->join(', ') }}</td>
                         <td class="px-5 py-3">{{ $payment->method->getLabel() }}</td>
                         <td class="px-5 py-3">
                             <span @class([
@@ -85,7 +85,7 @@
                         <td class="px-5 py-3 text-right font-medium">{{ Number::currency($payment->amount, 'TRY') }}</td>
                     </tr>
                 @empty
-                    <tr><td class="px-5 py-4 text-gray-500">Henüz ödeme yok.</td></tr>
+                    <tr><td class="px-5 py-4 text-slate-500">Henüz ödeme yok.</td></tr>
                 @endforelse
             </tbody>
         </table>

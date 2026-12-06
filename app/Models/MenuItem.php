@@ -12,9 +12,12 @@ use Illuminate\Support\Str;
 
 class MenuItem extends Model
 {
-    public const LOCATIONS = ['header' => 'Üst Menü', 'footer' => 'Alt Menü'];
+    public const LOCATIONS = ['header' => 'Üst Menü', 'footer_quick' => 'Alt Menü · Hızlı Erişim', 'footer' => 'Alt Menü · Bağlantılar'];
 
-    protected $fillable = ['location', 'parent_id', 'label', 'url', 'open_in_new_tab', 'sort'];
+    /** Alt öğe sayısı bu eşiği aşan üst menü başlıkları geniş (mega) panel olarak açılır. */
+    public const MEGA_THRESHOLD = 5;
+
+    protected $fillable = ['location', 'parent_id', 'label', 'description', 'url', 'open_in_new_tab', 'sort'];
 
     protected function casts(): array
     {

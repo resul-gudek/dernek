@@ -7,12 +7,31 @@ use App\Models\ActivityReport;
 use App\Models\Gallery;
 use App\Models\Post;
 use App\Models\Tag;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ContentController extends Controller
 {
+    /** /gundem — haber, duyuru ve etkinlikler tek akışta */
+    public function feed(): View
+    {
+        return view('site.posts.index', [
+            'tag' => null,
+            'active' => 'all',
+            'title' => 'Haber ve Etkinlikler',
+            'tags' => $this->extraTags(),
+            'posts' => Post::published()->with('media', 'tags')->latest('published_at')->paginate(12),
+        ]);
+    }
+
+    /** Sistem etiketleri sekme olarak gösterildiği için yalnızca özel etiketler listelenir. */
+    private function extraTags()
+    {
+        return Tag::whereHas('posts', fn ($q) => $q->published())
+            ->whereNotIn('slug', [Tag::NEWS, Tag::ANNOUNCEMENT, Tag::EVENT])->orderBy('name')->get();
+    }
+
     /** /haberler */
     public function posts(): View
     {
@@ -46,6 +65,7 @@ class ContentController extends Controller
         $past = $request->boolean('gecmis');
 
         return view('site.events.index', [
+            'active' => Tag::EVENT,
             'past' => $past,
             'events' => Post::published()->withTag(Tag::EVENT)
                 ->when($past,
@@ -74,8 +94,9 @@ class ContentController extends Controller
 
         return view('site.posts.index', [
             'tag' => $tag,
+            'active' => $slug,
             'title' => $title,
-            'tags' => Tag::whereHas('posts', fn ($q) => $q->published())->orderBy('name')->get(),
+            'tags' => $this->extraTags(),
             'posts' => Post::published()
                 ->when($tag, fn ($q) => $q->whereHas('tags', fn ($t) => $t->whereKey($tag->id)), fn ($q) => $q->whereRaw('0 = 1'))
                 ->with('media', 'tags')

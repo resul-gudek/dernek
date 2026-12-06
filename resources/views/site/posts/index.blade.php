@@ -1,10 +1,13 @@
 <x-layouts.site :title="$title">
     <x-page-header :title="$title" />
     <div class="container-site py-10">
+        <x-content-tabs :active="$active" />
+
         @if ($tags->isNotEmpty())
-            <div class="mb-6 flex flex-wrap gap-2">
+            <div class="mb-6 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Konular</span>
                 @foreach ($tags as $t)
-                    <a href="{{ route('posts.tag', $t) }}" class="rounded-full px-4 py-1.5 text-sm {{ $tag?->is($t) ? 'bg-brand text-white' : 'border bg-white text-gray-700' }}">{{ $t->name }}</a>
+                    <x-chip :href="route('posts.tag', $t)" :active="(bool) $tag?->is($t)" size="sm">{{ $t->name }}</x-chip>
                 @endforeach
             </div>
         @endif
@@ -13,7 +16,7 @@
             @forelse ($posts as $post)
                 <x-post-card :post="$post" />
             @empty
-                <p class="text-gray-500">İçerik bulunamadı.</p>
+                <p class="text-slate-500">İçerik bulunamadı.</p>
             @endforelse
         </div>
 

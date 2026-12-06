@@ -1,2 +1,5 @@
 User-agent: *
-Disallow:
+Disallow: /yonetim
+Disallow: /uye
+Disallow: /ara
+Disallow: /livewire

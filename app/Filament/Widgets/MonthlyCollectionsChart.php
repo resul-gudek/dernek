@@ -3,11 +3,14 @@
 namespace App\Filament\Widgets;
 
 use App\Enums\PaymentStatus;
+use App\Filament\Concerns\HasSkeletonPlaceholder;
 use App\Models\Payment;
 use Filament\Widgets\ChartWidget;
 
 class MonthlyCollectionsChart extends ChartWidget
 {
+    use HasSkeletonPlaceholder;
+
     protected ?string $heading = 'Son 12 ay tahsilat (₺)';
 
     protected static ?int $sort = 2;

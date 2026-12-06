@@ -24,27 +24,36 @@
     }
 
     .btn-outline {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50;
+        @apply inline-flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50;
     }
 
     .input {
-        @apply block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none;
+        @apply block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none;
     }
 
     .label {
-        @apply mb-1 block text-sm font-medium text-gray-700;
+        @apply mb-1 block text-sm font-medium text-slate-700;
     }
 
     .card {
-        @apply overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm;
+        @apply overflow-hidden rounded-3xl border border-slate-200 bg-white;
     }
 
     .section-title {
-        @apply mb-6 text-2xl font-bold text-gray-900;
+        @apply mb-6 text-2xl font-extrabold tracking-tight text-brand-dark;
     }
 }
 
 /* Anasayfa slider'ı (components/hero-slider.blade.php) */
+/* Zemin panelden seçilen ana renkten türetilir: koyu ton → ana renk → açık ton */
+.hero-slider {
+    background: linear-gradient(
+        160deg,
+        color-mix(in srgb, var(--color-brand) 62%, #000) 0%,
+        var(--color-brand) 55%,
+        color-mix(in srgb, var(--color-brand) 72%, #fff) 100%
+    );
+}
 .hero-slide {
     opacity: 0;
     visibility: hidden;
@@ -101,6 +110,16 @@
     0%, 100% { transform: translateY(0) rotate(-1.5deg); }
     50% { transform: translateY(-14px) rotate(1deg); }
 }
+@keyframes hero-drift {
+    0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+    33% { transform: translate(10px, -16px) rotate(6deg); }
+    66% { transform: translate(-8px, -6px) rotate(-3deg); }
+}
+.hero-drift {
+    animation: hero-drift var(--t, 9s) ease-in-out infinite;
+    animation-delay: var(--dl, 0s);
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.2));
+}
 @keyframes hero-glow {
     0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
     50% { transform: translate(60px, 40px) scale(1.15); opacity: 1; }
@@ -112,6 +131,7 @@
 @media (prefers-reduced-motion: reduce) {
     .hero-slide[data-active] .hero-kenburns,
     .hero-float,
+    .hero-drift,
     .hero-glow {
         animation: none;
     }
@@ -185,16 +205,25 @@
     }
 }
 
-/* Kartlar: daha yumuşak köşe, hafif gölge */
-.card {
-    border-radius: 1.25rem;
-    border-color: rgb(226 232 240);
-}
 .input {
     border-radius: 0.75rem;
 }
 .btn {
     border-radius: 9999px;
+}
+
+/* Geniş (mega) menü paneli: aşağıdan yumuşakça belirir */
+.mega-panel {
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.25s;
+}
+.group:hover > .mega-panel,
+.group:focus-within > .mega-panel {
+    transform: none;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .mega-panel { transform: none; }
 }
 
 /* Mobil menü (yükseklik animasyonu) */
@@ -237,6 +266,11 @@
     80%, 100% { transform: scale(1.7); opacity: 0; }
 }
 
+/* 3B ikonlar (public/images/3d, 3dicons.co · CC0): zemine oturmuş hissi veren yumuşak gölge */
+.icon-3d {
+    filter: drop-shadow(0 8px 10px rgb(15 23 42 / 0.14));
+}
+
 /* Fareyi izleyen ışık (spotlight) kartları */
 .spot {
     position: relative;
@@ -254,27 +288,103 @@
 }
 .spot:hover::before { opacity: 1; }
 
-/* Kademe sekmeleri */
-.tab-btn[aria-selected='true'] {
-    background: var(--brand);
-    color: #fff;
-    box-shadow: 0 10px 25px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+/* ---- İskelet (skeleton) yükleme durumu ----
+   .skel sarmalayıcısı, içindeki görsel/iframe yüklenene kadar parlayan bir yer tutucu gösterir.
+   Yüklenince layout'taki küçük betik .is-loaded ekler. JS yoksa içerik doğrudan görünür. */
+.skel {
+    position: relative;
+    background-color: rgb(226 232 240);
 }
-.tab-panel { display: none; }
-.tab-panel.is-active { display: grid; animation: tab-in 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes tab-in {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: none; }
+.js .skel:not(.is-loaded)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.65) 50%, transparent 80%) rgb(226 232 240);
+    background-size: 200% 100%;
+    animation: skel-shimmer 1.4s ease-in-out infinite;
 }
-
-/* Kayan yazı bandı */
-.marquee { display: flex; width: max-content; animation: marquee 38s linear infinite; }
-.marquee:hover { animation-play-state: paused; }
-@keyframes marquee { to { transform: translateX(-50%); } }
+.js .skel > img,
+.js .skel > iframe {
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.7s ease;
+}
+.js .skel.is-loaded > img,
+.js .skel.is-loaded > iframe {
+    opacity: 1;
+}
+.skel.is-loaded {
+    background-color: transparent;
+}
+/* Boyutu içerikten gelen sarmalayıcılar: asgari ölçü yalnızca yüklenirken geçerlidir */
+.skel-auto.is-loaded {
+    min-height: 0;
+    min-width: 0;
+}
+/* Koyu zemin üzerindeki yer tutucular (slider, ışık kutusu) */
+.skel-dark {
+    background-color: rgb(255 255 255 / 0.12);
+}
+.js .skel-dark:not(.is-loaded)::after {
+    background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.2) 50%, transparent 80%);
+    background-size: 200% 100%;
+}
+/* Işık kutusu: büyük fotoğraf yüklenirken dönen gösterge */
+#lightbox-img:not(.is-loaded) {
+    opacity: 0;
+}
+#lightbox-spin {
+    display: none;
+    position: absolute;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    border: 3px solid rgb(255 255 255 / 0.25);
+    border-top-color: #fff;
+    animation: skel-spin 0.8s linear infinite;
+}
+#lightbox:has(#lightbox-img:not(.is-loaded)) #lightbox-spin {
+    display: block;
+}
+/* İçerik gövdesindeki (zengin metin) görseller */
+.js .prose img:not(.is-loaded) {
+    background: rgb(226 232 240);
+    animation: skel-pulse 1.4s ease-in-out infinite;
+}
+/* Form gönderilirken düğme */
+.btn.is-busy {
+    pointer-events: none;
+    opacity: 0.75;
+}
+.btn.is-busy::before {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: skel-spin 0.7s linear infinite;
+}
+@keyframes skel-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+@keyframes skel-pulse {
+    50% { opacity: 0.55; }
+}
+@keyframes skel-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .js .skel:not(.is-loaded)::after,
+    .js .prose img:not(.is-loaded) { animation: none; }
+}
 
 /* Sayfa başlığı süzülen daireler */
 .orb { animation: hero-glow 12s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-    .marquee, .wa-fab::before, .orb { animation: none; }
+    .wa-fab::before, .orb { animation: none; }
 }

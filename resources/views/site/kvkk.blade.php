@@ -5,7 +5,7 @@
             @if ($text)
                 <x-content :html="$text" />
             @else
-                <p class="text-gray-500">Aydınlatma metni henüz eklenmedi.</p>
+                <p class="text-slate-500">Aydınlatma metni henüz eklenmedi.</p>
             @endif
         </article>
     </div>

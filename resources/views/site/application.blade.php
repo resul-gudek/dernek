@@ -6,7 +6,7 @@
             <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
 
             @if ($errors->any())
-                <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Lütfen işaretli alanları kontrol edin.</div>
+                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">Lütfen işaretli alanları kontrol edin.</div>
             @endif
 
             @php
@@ -30,19 +30,19 @@
                     @error('national_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label class="label" for="birth_date">Doğum Tarihi</label>
+                    <label class="label" for="birth_date">Doğum tarihi</label>
                     <input id="birth_date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="{{ $field('birth_date') }}">
                     @error('birth_date')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label class="label" for="phone">Cep Telefonu *</label>
-                    <input id="phone" name="phone" value="{{ old('phone') }}" placeholder="5XX XXX XX XX" class="{{ $field('phone') }}" required>
+                    <label class="label" for="phone">Cep telefonu *</label>
+                    <input id="phone" type="tel" name="phone" value="{{ old('phone') }}" placeholder="05xx xxx xx xx" maxlength="20" autocomplete="tel" class="{{ $field('phone') }}" required>
                     @error('phone')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="label" for="email">E-posta</label>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" class="{{ $field('email') }}">
-                    <p class="mt-1 text-xs text-gray-500">Üye paneli daveti bu adrese gönderilir.</p>
+                    <p class="mt-1 text-xs text-slate-500">Üye paneli daveti bu adrese gönderilir.</p>
                     @error('email')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
@@ -67,7 +67,7 @@
 
             <label class="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="kvkk" value="1" class="mt-1" @checked(old('kvkk')) required>
-                <span><a href="{{ route('kvkk') }}" target="_blank" class="font-semibold text-brand underline">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin üyelik işlemleri kapsamında işlenmesini kabul ediyorum.</span>
+                <span><a href="{{ route('kvkk') }}" target="_blank" rel="noopener" class="font-semibold text-brand underline">KVKK Aydınlatma Metni</a>'ni okudum, kişisel verilerimin üyelik işlemleri kapsamında işlenmesini kabul ediyorum.</span>
             </label>
             @error('kvkk')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
 

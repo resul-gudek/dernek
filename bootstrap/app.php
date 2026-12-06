@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->validateCsrfTokens(except: ['paytr/callback']);
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);
 
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('uye', 'uye/*')
             ? route('member.login')

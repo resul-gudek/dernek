@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Event;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Post;
@@ -52,7 +51,9 @@ class AgdSeeder extends Seeder
         $contact->map_embed_url = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3003.8554457938317!2d27.810469499999996!3d41.1595055!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x14b4e74f45b4ba09%3A0x26470d2c30bac2cf!2sAnadolu%20Gen%C3%A7lik%20Derne%C4%9Fi%20%C3%87orlu%20Temsilcili%C4%9Fi!5e0!3m2!1str!2str!4v1758720688077!5m2!1str!2str';
         $contact->facebook = 'https://www.facebook.com/agdcorlu';
         $contact->instagram = 'https://www.instagram.com/agdcorlu';
+        $contact->x = 'https://x.com/agdcorlu';
         $contact->youtube = 'https://www.youtube.com/@agdcorlu';
+        $contact->nsosyal = 'https://sosyal.teknofest.app/@agdcorlu';
         $contact->youtube_channel_id = 'UCeRo140sJDlE8QU5pblpLqw';
         $contact->save();
 
@@ -75,11 +76,13 @@ class AgdSeeder extends Seeder
             $president->addMedia(__DIR__.'/content/salih-turhan.png')->preservingOriginal()->toMediaCollection('cover');
         }
 
-        // İl ve ilçe başkanı biyografileri sitelerde yayımlanmadığı için panelden tamamlanmalı.
-        $provincial = Page::firstOrCreate(['slug' => 'il-baskani'], [
+        $provincial = Page::updateOrCreate(['slug' => 'il-baskani'], [
             'title' => 'İl Başkanı',
             'is_published' => true,
-            'content' => '<h2>Tekirdağ İl Başkanı</h2><p>Anadolu Gençlik Derneği Tekirdağ İl Başkanımızın özgeçmişi yakında burada yayımlanacaktır.</p>',
+            'content' => '<h2>Olcay SERCAN</h2>'
+                .'<p>1985 yılında Ordu\'nun Aybastı ilçesinde doğan Olcay Sercan, ilkokul, ortaokul ve lise eğitimini İstanbul\'un Üsküdar ilçesinde tamamladı. Yükseköğrenimini Ondokuz Mayıs Üniversitesi Sinop Su Ürünleri Fakültesinde tamamlayarak Su Ürünleri Mühendisi olarak mezun oldu. Akademik eğitimine Tekirdağ Namık Kemal Üniversitesi Tarım Ekonomisi Bölümünde yüksek lisans eğitimiyle devam etmektedir.</p>'
+                .'<p>Millî Gençlik Vakfı (MGV) ile çocukluk yıllarında, büyüdüğü mahalle temsilciliğindeki yaz etkinliklerinde tanıştı. Ortaokul yıllarında Üsküdar MGV faaliyetlerinde aktif rol alırken, lise yıllarında sınıf ve okul başkanlığı görevlerini üstlendi. Henüz 18 yaşındayken, üniversite eğitimi için gittiği Sinop\'ta Anadolu Gençlik Derneği (AGD) Sinop Şube Başkanlığı görevini yürüttü.</p>'
+                .'<p>Özel bir firmanın Tekirdağ\'daki yatırımları nedeniyle 2008 yılında kente yerleşti. AGD Tekirdağ Şubesinde birçok komisyonda aktif görevler üstlenen Olcay Sercan, 2014 yılından bu yana AGD Tekirdağ Şube Başkanlığı görevini sürdürmektedir. Hâlen Süleymanpaşa Belediye Başkanlığı bünyesinde görev yapmakta olan Olcay Sercan, evli ve üç çocuk babasıdır.</p>',
         ]);
         $district = Page::firstOrCreate(['slug' => 'ilce-baskani'], [
             'title' => 'İlçe Başkanı',
@@ -94,7 +97,23 @@ class AgdSeeder extends Seeder
             'content' => file_get_contents(__DIR__.'/content/tuzuk.html'),
         ]);
 
-        $unitsHtml = '<p>Temsilciliğimiz aşağıdaki birimler (komisyonlar) aracılığıyla faaliyet göstermektedir:</p><ul>'
+        // Genel merkez "Kurumsal" sayfaları (agd.org.tr) — yerel kopya.
+        $figures = [];
+        foreach ([
+            ['hedefledigimiz-genclik', 'Hedeflediğimiz Gençlik'],
+            ['misyonumuz', 'Misyonumuz'],
+            ['necmettin-erbakan', 'Prof. Dr. Necmettin Erbakan'],
+            ['oguzhan-asilturk', 'Oğuzhan Asiltürk'],
+            ['adnan-demirturk', 'Adnan Demirtürk'],
+        ] as [$slug, $title]) {
+            $figures[] = Page::updateOrCreate(['slug' => $slug], [
+                'title' => $title,
+                'is_published' => true,
+                'content' => file_get_contents(__DIR__."/content/{$slug}.html"),
+            ]);
+        }
+
+        $unitsHtml ='<p>Temsilciliğimiz aşağıdaki birimler (komisyonlar) aracılığıyla faaliyet göstermektedir:</p><ul>'
             .collect(self::UNITS)->map(fn ($u) => "<li>{$u}</li>")->implode('')
             .'</ul>';
         $units = Page::updateOrCreate(['slug' => 'birimler'], ['title' => 'Birimler', 'is_published' => true, 'content' => $unitsHtml]);
@@ -115,7 +134,7 @@ class AgdSeeder extends Seeder
 
         $this->seedEvents();
         $this->seedSelections();
-        $this->seedMenus($about, $units, $president, $provincial, $district, $statute);
+        $this->seedMenus($about, $units, $president, $provincial, $district, $statute, $figures);
         $this->call(SliderSeeder::class);
     }
 
@@ -138,12 +157,18 @@ class AgdSeeder extends Seeder
             ['Lise Buluşması', '2025-10-12 15:00', 'AGD Çorlu Temsilciliği', 'WhatsApp-Image-2025-10-13-at-23.21.48.jpeg',
                 '<p>Lise öğrencileriyle sohbet ettik, oyunlar oynadık.</p>'],
         ] as [$title, $starts, $location, $image, $description]) {
-            $event = Event::firstOrCreate(['title' => $title], [
-                'description' => $description,
-                'location' => $location,
-                'starts_at' => $starts,
-                'is_published' => true,
-            ]);
+            // Aynı başlıklı duyuru olabilir (ör. Mekke'nin Fethi); etkinlik kaydı starts_at ile ayrışır.
+            // starts_at'e göre eşleştirmek saat dilimi farkıyla tekrar kayıt üretiyordu; başlık + "tarihli kayıt" yeterli.
+            $event = Post::where('title', $title)->whereNotNull('starts_at')->first()
+                ?? Post::create([
+                    'title' => $title,
+                    'starts_at' => $starts,
+                    'content' => $description,
+                    'location' => $location,
+                    'is_published' => true,
+                    'published_at' => $starts,
+                ]);
+            $event->tags()->syncWithoutDetaching([Tag::where('slug', Tag::EVENT)->value('id')]);
 
             if (! $event->hasMedia('cover')) {
                 $event->addMedia(__DIR__.'/content/etkinlikler/'.$image)->preservingOriginal()->toMediaCollection('cover');
@@ -170,7 +195,7 @@ class AgdSeeder extends Seeder
         }
     }
 
-    private function seedMenus(Page $about, Page $units, Page $president, Page $provincial, Page $district, Page $statute): void
+    private function seedMenus(Page $about, Page $units, Page $president, Page $provincial, Page $district, Page $statute, array $figures): void
     {
         MenuItem::query()->delete();
 
@@ -181,33 +206,44 @@ class AgdSeeder extends Seeder
                 ['Genel Başkan', route('page', $president, false)],
                 ['İl Başkanı', route('page', $provincial, false)],
                 ['İlçe Başkanı', route('page', $district, false)],
-                ['Tüzük', route('page', $statute, false)],
-                ['Güncel Duyurular', route('announcements.index', absolute: false)],
-                ['Foto Galeri', route('galleries.index', absolute: false)],
-                ['Faaliyet Raporları', route('reports.index', absolute: false)],
+                ['Tüzüğümüz', route('page', $statute, false)],
+                ...collect($figures)->map(fn (Page $p) => [$p->title, route('page', $p, false)])->all(),
             ]],
-            ['Etkinlikler', route('events.index', absolute: false), []],
+            ['Haber ve Etkinlikler', route('feed', absolute: false), []],
             ['Birimler', route('page', $units, false), []],
-            ['Haberler', route('posts.index', absolute: false), []],
             ['İletişim', route('contact', absolute: false), []],
+        ];
+
+        // Geniş (mega) menü panelinde başlıkların altında görünen kısa açıklamalar
+        $descriptions = [
+            'Kurumsal' => 'Derneğimizi, kadromuzu ve yolumuzu aydınlatan isimleri tanıyın.',
+            'Hakkımızda' => 'Derneğimizi yakından tanıyın',
+            'Genel Başkan' => 'Genel Merkez başkanımız',
+            'İl Başkanı' => 'İl başkanımız',
+            'İlçe Başkanı' => 'İlçe başkanımız',
+            'Tüzüğümüz' => 'Dernek tüzüğünün tam metni',
+            'Hedeflediğimiz Gençlik' => 'Değerlerine bağlı, şuurlu bir nesil',
+            'Misyonumuz' => 'Gençlik eğitim hedeflerimiz',
+            'Prof. Dr. Necmettin Erbakan' => 'Merhum Millî Görüş lideri',
+            'Oğuzhan Asiltürk' => 'Millî Görüş hareketinin öncü isimlerinden',
+            'Adnan Demirtürk' => 'Şehit Başkan',
         ];
 
         foreach ($header as $i => $row) {
             $parent = MenuItem::create([
-                'location' => 'header', 'label' => $row[0], 'url' => $row[1],
+                'location' => 'header', 'label' => $row[0], 'description' => $descriptions[$row[0]] ?? null, 'url' => $row[1],
                 'open_in_new_tab' => $row[3] ?? false, 'sort' => $i,
             ]);
             foreach ($row[2] as $j => $child) {
                 MenuItem::create([
-                    'location' => 'header', 'parent_id' => $parent->id, 'label' => $child[0], 'url' => $child[1],
+                    'location' => 'header', 'parent_id' => $parent->id, 'label' => $child[0],
+                    'description' => $descriptions[$child[0]] ?? null, 'url' => $child[1],
                     'open_in_new_tab' => $child[2] ?? false, 'sort' => $j,
                 ]);
             }
         }
 
         $footer = [
-            ['Üyelik Başvurusu', route('application', absolute: false), false],
-            ['Üye Girişi', route('member.login', absolute: false), false],
             ['KVKK Aydınlatma Metni', route('kvkk', absolute: false), false],
             ['AGD Genel Merkez', self::HQ_URL, true],
             ['AGD Akademi', 'https://agdakademi.com', true],

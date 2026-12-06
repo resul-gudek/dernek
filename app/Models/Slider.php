@@ -2,20 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasThumbnails;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Slider extends Model implements HasMedia
 {
-    use InteractsWithMedia;
+    use HasThumbnails;
 
-    protected $fillable = ['title', 'subtitle', 'eyebrow', 'link', 'button_text', 'sort', 'is_active'];
+    protected $fillable = ['title', 'subtitle', 'eyebrow', 'link', 'button_text', 'highlight', 'facts', 'sort', 'is_active'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'facts' => 'array'];
     }
 
     /** Başka bir siteye giden bağlantılar yeni sekmede açılır. */

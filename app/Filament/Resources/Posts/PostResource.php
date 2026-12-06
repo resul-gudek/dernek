@@ -65,7 +65,8 @@ class PostResource extends Resource
                 Section::make('Etkinlik bilgileri')
                     ->visible(fn (Get $get): bool => in_array(Tag::where('slug', Tag::EVENT)->value('id'), (array) $get('tags')))
                     ->schema([
-                        DateTimePicker::make('starts_at')->label('Başlangıç')->seconds(false)->required(),
+                        TextInput::make('recurrence')->label('Düzenli program')->placeholder('Her Cuma, 19.30')->helperText('Haftalık gibi tekrarlayan etkinliklerde doldurun; tarih girmek zorunlu olmaz.')->live(onBlur: true),
+                        DateTimePicker::make('starts_at')->label('Başlangıç')->seconds(false)->required(fn (Get $get): bool => blank($get('recurrence'))),
                         DateTimePicker::make('ends_at')->label('Bitiş')->seconds(false)->after('starts_at'),
                         TextInput::make('location')->label('Yer'),
                     ]),
@@ -83,6 +84,7 @@ class PostResource extends Resource
                         ->live()
                         ->createOptionForm([TextInput::make('name')->label('Etiket adı')->required()]),
                     SpatieMediaLibraryFileUpload::make('cover')->label('Kapak görseli')->collection('cover')->image()->imageEditor(),
+                    SpatieMediaLibraryFileUpload::make('gallery')->label('Fotoğraf galerisi')->collection('gallery')->multiple()->reorderable()->image(),
                 ]),
             ]),
         ]);
@@ -96,7 +98,7 @@ class PostResource extends Resource
                 SpatieMediaLibraryImageColumn::make('cover')->label('')->collection('cover')->square(),
                 TextColumn::make('title')->label('Başlık')->searchable()->limit(60),
                 TextColumn::make('tags.name')->label('Etiketler')->badge(),
-                TextColumn::make('starts_at')->label('Etkinlik tarihi')->dateTime('d.m.Y H:i')->sortable()->placeholder('-'),
+                TextColumn::make('starts_at')->label('Etkinlik tarihi')->dateTime('d.m.Y H:i')->sortable()->placeholder(fn (Post $record): string => $record->recurrence ?: '-'),
                 IconColumn::make('is_published')->label('Yayında')->boolean(),
                 IconColumn::make('is_featured')->label('Manşet')->boolean(),
                 TextColumn::make('published_at')->label('Yayın')->dateTime('d.m.Y H:i')->sortable(),

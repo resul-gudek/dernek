@@ -3,7 +3,7 @@
         <form method="POST" action="{{ route('member.login') }}" class="card mx-auto max-w-md space-y-4 p-8">
             @csrf
             <h1 class="text-2xl font-bold">Üye Girişi</h1>
-            <p class="text-sm text-gray-500">Aidatlarınızı görüntülemek{{ $onlinePayment ? ' ve online ödemek' : '' }} için giriş yapın.</p>
+            <p class="text-sm text-slate-500">Aidatlarınızı görüntülemek{{ $onlinePayment ? ' ve online ödemek' : '' }} için giriş yapın.</p>
             <div>
                 <label class="label" for="login">E-posta veya cep telefonu</label>
                 <input id="login" name="login" value="{{ old('login') }}" class="input" required autofocus>
@@ -18,7 +18,7 @@
                 <a href="{{ route('member.password.request') }}" class="text-brand">Şifremi unuttum</a>
             </div>
             <button class="btn w-full">Giriş Yap</button>
-            <p class="text-center text-sm text-gray-500">
+            <p class="text-center text-sm text-slate-500">
                 İlk kez mi giriş yapıyorsunuz? <a href="{{ route('member.password.request') }}" class="text-brand">Şifre belirleyin</a>.
                 Üye değil misiniz? <a href="{{ route('application') }}" class="text-brand">Başvurun</a>.
             </p>

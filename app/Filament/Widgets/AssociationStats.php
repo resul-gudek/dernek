@@ -6,6 +6,7 @@ use App\Enums\DueStatus;
 use App\Enums\MemberStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\Role;
+use App\Filament\Concerns\HasSkeletonPlaceholder;
 use App\Models\Due;
 use App\Models\Member;
 use App\Models\Payment;
@@ -15,6 +16,8 @@ use Illuminate\Support\Number;
 
 class AssociationStats extends StatsOverviewWidget
 {
+    use HasSkeletonPlaceholder;
+
     protected static ?int $sort = 1;
 
     public static function canView(): bool

@@ -1,6 +1,16 @@
 import './bootstrap';
 
-document.documentElement.classList.add('js');
+// Not: `js` sınıfı ve görsel/iframe yüklenme takibi (iskelet durumu) layout'un <head> bölümündeki
+// küçük betikte yapılır; böylece bu dosya yüklenmeden önce biten görseller de yakalanır.
+
+// Form gönderilirken düğmeyi meşgul göster (çift gönderimi de önler)
+document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented) return;
+    (e.submitter ?? e.target.querySelector('button:not([type=button])'))?.classList.add('is-busy');
+});
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) document.querySelectorAll('.is-busy').forEach((el) => el.classList.remove('is-busy'));
+});
 
 const revealItems = document.querySelectorAll('[data-reveal]');
 
@@ -48,44 +58,4 @@ document.querySelectorAll('.spot').forEach((el) => {
         el.style.setProperty('--mx', `${e.clientX - r.left}px`);
         el.style.setProperty('--my', `${e.clientY - r.top}px`);
     });
-});
-
-// Sayaçlar
-document.querySelectorAll('[data-count]').forEach((el) => {
-    const target = parseInt(el.dataset.count, 10);
-    const run = () => {
-        const start = performance.now();
-        const tick = (now) => {
-            const t = Math.min((now - start) / 1400, 1);
-            el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-            if (t < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-    };
-    if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting) { run(); io.disconnect(); }
-        }, { threshold: 0.6 });
-        io.observe(el);
-    } else {
-        el.textContent = target;
-    }
-});
-
-// Sekmeler
-document.querySelectorAll('[data-tabs]').forEach((root) => {
-    const buttons = [...root.querySelectorAll('.tab-btn')];
-    const panels = [...root.querySelectorAll('.tab-panel')];
-    const select = (i) => {
-        buttons.forEach((b, n) => b.setAttribute('aria-selected', n === i));
-        panels.forEach((p, n) => p.classList.toggle('is-active', n === i));
-    };
-    buttons.forEach((b, i) => {
-        b.addEventListener('click', () => select(i));
-        b.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight') { select((i + 1) % buttons.length); buttons[(i + 1) % buttons.length].focus(); }
-            if (e.key === 'ArrowLeft') { select((i - 1 + buttons.length) % buttons.length); buttons[(i - 1 + buttons.length) % buttons.length].focus(); }
-        });
-    });
-    select(0);
 });

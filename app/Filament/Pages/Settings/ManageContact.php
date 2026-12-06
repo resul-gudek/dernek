@@ -40,8 +40,14 @@ class ManageContact extends BaseSettingsPage
             Section::make('Sosyal Medya')->columns(2)->schema([
                 TextInput::make('facebook')->label('Facebook')->url(),
                 TextInput::make('instagram')->label('Instagram')->url(),
+                TextInput::make('instagram_secondary')
+                    ->label('Ek Instagram hesabı')
+                    ->url()
+                    ->helperText('İsteğe bağlı. Ana sayfadaki sosyal medya bölümünde ayrı bir kart olarak gösterilir.'),
+                TextInput::make('instagram_secondary_label')->label('Ek Instagram hesabı başlığı')->placeholder('Kadın Kolları'),
                 TextInput::make('x')->label('X (Twitter)')->url(),
                 TextInput::make('youtube')->label('YouTube')->url(),
+                TextInput::make('nsosyal')->label('NSosyal')->url(),
                 TextInput::make('youtube_channel_id')
                     ->label('YouTube kanal ID')
                     ->placeholder('UCxxxxxxxxxxxxxxxxxxxxxx')

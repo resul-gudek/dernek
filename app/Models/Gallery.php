@@ -3,14 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasSlug;
+use App\Models\Concerns\HasThumbnails;
 use App\Models\Concerns\Publishable;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Gallery extends Model implements HasMedia
 {
-    use HasSlug, InteractsWithMedia, Publishable;
+    use HasSlug, HasThumbnails, Publishable;
 
     protected $fillable = ['title', 'slug', 'description', 'is_published', 'published_at'];
 

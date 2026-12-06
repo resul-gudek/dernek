@@ -1,22 +1,22 @@
 <x-member-shell title="Özet">
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="card p-5">
-            <p class="text-sm text-gray-500">Üye No</p>
+            <p class="text-sm text-slate-500">Üye No</p>
             <p class="mt-1 text-2xl font-bold">{{ $member->member_no }}</p>
-            <p class="mt-1 text-xs text-gray-500">{{ $member->status->getLabel() }} · {{ $member->joined_at?->format('d.m.Y') }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $member->status->getLabel() }} · {{ $member->joined_at?->format('d.m.Y') }}</p>
         </div>
         <div class="card p-5">
-            <p class="text-sm text-gray-500">Ödenmemiş aidat</p>
+            <p class="text-sm text-slate-500">Ödenmemiş aidat</p>
             <p class="mt-1 text-2xl font-bold {{ $balance > 0 ? 'text-red-600' : 'text-green-600' }}">{{ Number::currency($balance, 'TRY') }}</p>
-            <p class="mt-1 text-xs text-gray-500">{{ $unpaidCount }} kalem</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $unpaidCount }} kalem</p>
         </div>
         <div class="card p-5">
-            <p class="text-sm text-gray-500">Son ödeme</p>
+            <p class="text-sm text-slate-500">Son ödeme</p>
             @if ($lastPayment)
                 <p class="mt-1 text-2xl font-bold">{{ Number::currency($lastPayment->amount, 'TRY') }}</p>
-                <p class="mt-1 text-xs text-gray-500">{{ $lastPayment->paid_at?->format('d.m.Y') }}</p>
+                <p class="mt-1 text-xs text-slate-500">{{ $lastPayment->paid_at?->format('d.m.Y') }}</p>
             @else
-                <p class="mt-1 text-gray-400">—</p>
+                <p class="mt-1 text-slate-400">—</p>
             @endif
         </div>
     </div>

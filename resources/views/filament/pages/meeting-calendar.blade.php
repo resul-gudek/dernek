@@ -16,6 +16,11 @@
         .ev.gray { background: rgb(107 114 128); }
         .cal .due { border: 1px dashed rgb(220 38 38); color: rgb(185 28 28); }
         .dark .cal .due { color: rgb(252 165 165); }
+        /* Ay değişirken hücreler iskelet gibi görünür */
+        .cal.cal-busy td > * { visibility: hidden; }
+        .cal.cal-busy td { background: rgb(107 114 128 / .12); animation: cal-pulse 1.2s ease-in-out infinite; }
+        @keyframes cal-pulse { 50% { background: rgb(107 114 128 / .04); } }
+        @media (prefers-reduced-motion: reduce) { .cal.cal-busy td { animation: none; } }
         .legend { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .75rem; margin-top: .75rem; }
         .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
     </style>
@@ -30,7 +35,7 @@
             <x-filament::button size="sm" tag="a" :href="\App\Filament\Resources\Meetings\MeetingResource::getUrl('create')" icon="heroicon-m-plus">Toplantı planla</x-filament::button>
         </div>
 
-        <table class="cal">
+        <table class="cal" wire:loading.delay.class="cal-busy" wire:target="shift, today" wire:loading.attr="aria-busy">
             <thead>
                 <tr>@foreach (['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as $name)<th>{{ $name }}</th>@endforeach</tr>
             </thead>
