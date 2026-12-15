@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\VolunteerApplication;
 use App\Settings\GeneralSettings;
+use Database\Seeders\SliderSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -91,6 +92,15 @@ class PublicSiteTest extends TestCase
         // Bot tuzağı doluysa kayıt oluşmaz
         $this->post(route('volunteer.submit'), $data + ['website' => 'http://spam.test'])->assertSessionHas('success');
         $this->assertSame(1, VolunteerApplication::count());
+    }
+
+    public function test_invitation_page_is_reachable_only_by_url_while_in_testing(): void
+    {
+        (new SliderSeeder)->run();
+
+        $this->get('/mekkeninfethi')->assertOk()->assertSee('noindex', false);
+        $this->get('/')->assertOk()->assertDontSee('/mekkeninfethi', false);
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('mekkeninfethi', false);
     }
 
     public function test_invitation_entry_is_written_to_google_form(): void

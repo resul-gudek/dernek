@@ -58,7 +58,7 @@ class EtkinlikSeeder extends Seeder
                     .'<li>🎶 <strong>Tasavvuf Konseri</strong></li>'
                     .'<li>🎸 <strong>Murat Göktaş ve Genç İmam Hatipliler</strong></li></ul>'
                     .'<ul><li>📅 <strong>Tarih:</strong> 31 Aralık 2026, Perşembe</li><li>⏰ <strong>Saat:</strong> 20.00</li><li>📍 <strong>Yer:</strong> Çorlu Halk Eğitim Merkezi</li></ul>'
-                    .'<p>🕋 Gecemize katılan misafirlerimiz arasından <strong>1 kişiye Umre ziyareti</strong> hediye edilecektir. Çekilişe katılmak için <a href="/mekkeninfethi">davetiyenizi buradan alabilirsiniz</a>.</p>'
+                    .'<p>🕋 Gecemize katılan misafirlerimiz arasından <strong>1 kişiye Umre ziyareti</strong> hediye edilecektir.</p>'
                     .'<p>Ailenizi ve dostlarınızı da alın gelin; bu anlamlı gecede buluşalım.</p>',
                 'image' => 'mekkenin-fethi-ve-kudus-gecesi.jpg',
             ],

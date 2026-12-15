@@ -8,6 +8,8 @@
     <title>Mekke'nin Fethi ve Kudüs Gecesi | Davetiye</title>
     <meta name="description" content="Mekke'nin Fethi ve Kudüs Gecesi davetiyenizi adınıza özel oluşturun.">
     <meta name="theme-color" content="#ffffff">
+    {{-- Test aşaması: sayfa sitede hiçbir yerden bağlanmaz ve arama motorlarına kapalıdır. Yayına alınınca bu satır kaldırılır. --}}
+    <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta property="og:title" content="Mekke'nin Fethi ve Kudüs Gecesi | Davetiye">
     <meta property="og:image" content="{{ asset('images/mekkeninfethi-davetiye.jpg') }}">
@@ -139,7 +141,7 @@
 
         <form id="form" class="panel" action="{{ route('mekkeninfethi.store') }}" method="post" novalidate>
             {{-- Başlık afişteki yazının kendisidir; zemini kart yeşiliyle aynı olduğu için karta karışır. --}}
-            <h1 class="title"><img src="{{ asset('images/mekkeninfethi-baslik.webp') }}" width="820" height="390"
+            <h1 class="title"><img src="{{ asset('images/mekkeninfethi-baslik.webp') }}" width="720" height="336"
                                    alt="Mekke'nin Fethi ve Kudüs Gecesi"></h1>
             <p>Bilgilerinizi yazıp kayıt olun; adınıza özel, numaralı davetiyeniz hazırlansın.</p>
 
@@ -190,10 +192,10 @@
     <script>
         (function () {
             var W = 1080, H = 1920;
-            var NAME_Y = 808;        // "Sayın:" ile tarih satırı arasındaki boşluğun ortası
-            var NAME_Y_NUMBERED = 790, NUMBER_Y = 862; // numara verilince isim biraz yukarı çıkar, altına numara yazılır
+            var NAME_Y = 778;        // "Sayın:" ile tarih satırı arasındaki boşluğun ortası
+            var NAME_Y_NUMBERED = 762, NUMBER_Y = 836; // numara verilince isim biraz yukarı çıkar, altına numara yazılır
             var number = null;       // kayıt sonrası sunucunun verdiği davetiye numarası
-            var NAME_MAX_WIDTH = 880;
+            var NAME_MAX_WIDTH = 840;
             var FONT_MAX = 72, FONT_MIN = 34;
 
             var canvas = document.getElementById('card');
@@ -238,7 +240,7 @@
             function draw() {
                 if (!ready) return;
                 var name = cleanName();
-                ctx.fillStyle = '#0b4f3f'; // görselin saydam köşeleri kart yeşiliyle dolar
+                ctx.fillStyle = '#f4eedd'; // görsel yüklenene kadarki zemin (tasarımın krem rengi)
                 ctx.fillRect(0, 0, W, H);
                 ctx.drawImage(template, 0, 0, W, H);
                 if (!name) return;

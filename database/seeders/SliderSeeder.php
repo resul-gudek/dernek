@@ -18,8 +18,10 @@ class SliderSeeder extends Seeder
                 'eyebrow' => 'Fethin 1396. Yılı',
                 'title' => 'Mekke’nin Fethi ve Kudüs Gecesi',
                 'subtitle' => 'Kur’an tilaveti, konuşma ve tasavvuf konseriyle fethin ruhunu ve Kudüs sevdasını birlikte yaşayacağımız geceye bütün halkımız davetlidir. Çorlu Halk Eğitim Merkezi’nde buluşalım.',
-                'link' => '/mekkeninfethi',
-                'button_text' => 'Davetiyeni Al',
+                // Davetiye sayfası (/mekkeninfethi) test aşamasında: şimdilik yalnızca adresi bilen açabilir,
+                // bu yüzden slayt etkinlik sayfasına gider. Yayına alınınca link '/mekkeninfethi', düğme 'Davetiyeni Al' olur.
+                'link' => '/etkinlikler',
+                'button_text' => 'Etkinlik Detayları',
                 'highlight' => 'Geceye katılan misafirlerimiz arasından 1 kişiye Umre ziyareti hediye!',
                 'facts' => ['Tarih' => '31 Aralık 2026', 'Saat' => '20.00'],
                 'image' => 'etkinlikler/mekkenin-fethi-ve-kudus-gecesi.jpg',

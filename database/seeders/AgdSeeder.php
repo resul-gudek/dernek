@@ -96,6 +96,9 @@ class AgdSeeder extends Seeder
                 .'<p>Üniversite yıllarında Anadolu Gençlik Derneği (AGD) Üniversite Başkanlığı görevini üstlendi. Saadet Partisi Gençlik Kolları Genel Merkezinde çeşitli görevlerde bulundu ve Saadet Partisi Tekirdağ İl Gençlik Kolları Başkanlığı yaptı.</p>'
                 .'<p>Resul Güdek, evli ve bir çocuk babasıdır.</p>',
         ]);
+        if (! $district->hasMedia('cover')) {
+            $district->addMedia(__DIR__.'/content/ilce-baskani.jpg')->preservingOriginal()->toMediaCollection('cover');
+        }
 
         // Genel merkez tüzüğü (agd.org.tr/tuzuk) — yerel kopya.
         $statute = Page::updateOrCreate(['slug' => 'tuzuk'], [
