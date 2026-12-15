@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Http\Controllers\Site;
+
+use App\Http\Controllers\Controller;
+use App\Models\InvitationRegistration;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
+use Throwable;
+
+/**
+ * Mekke'nin Fethi ve Kudüs Gecesi davetiyesi: misafire sıra numarası verilir; adı, telefonu ve numarası
+ * Google Form'a yazılır, kayıt başarılıysa davetiye görseli (PNG) tarayıcıda üretilir.
+ */
+class InvitationController extends Controller
+{
+    public function show(): View
+    {
+        return view('site.mekkeninfethi');
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            // Ad ve soyad: en az iki kelime, yalnızca harf (ve . ' -). Yanıt tablosuna formül ya da işaret yazılmasını da önler.
+            'name' => ['required', 'string', 'max:40', 'regex:/^[\p{L}.\'’\-]+(?:\s+[\p{L}.\'’\-]+)+$/u'],
+            'phone' => ['required', 'string', 'max:20', 'regex:/^(?=(?:\D*\d){10,15}\D*$)[0-9 +()\-]+$/'],
+            'age' => ['required', 'integer', 'between:1,120'],
+            // 18 yaşından küçükler için veli adı ve telefonu
+            'guardian' => ['nullable', 'required_if:age,'.implode(',', range(1, 17)), 'string', 'min:5', 'max:100', 'regex:/^[\p{L}\d .,\'’()+\-\/]+$/u'],
+            'terms' => ['accepted'],
+        ], [
+            'terms.*' => 'Devam etmek için çekiliş şartlarını kabul etmelisiniz.',
+            'age.*' => 'Lütfen yaşınızı yazın.',
+            'guardian.*' => '18 yaşından küçükler için veli adı ve telefonu gereklidir.',
+            'name.*' => 'Lütfen adınızı ve soyadınızı yalnızca harflerle yazın.',
+            'phone.*' => 'Geçerli bir telefon numarası girin.',
+        ]);
+
+        // Bot tuzağı doluysa kayıt oluşturulmaz
+        if (filled($request->input('website'))) {
+            return $this->unavailable();
+        }
+
+        $form = config('services.mekkeninfethi_form');
+
+        if (blank($form['id']) || blank($form['name_field']) || blank($form['phone_field']) || blank($form['age_field'])) {
+            Log::error('Mekke\'nin Fethi davetiyesi: Google Form ayarları eksik (MEKKENINFETHI_FORM_*).');
+
+            return $this->unavailable();
+        }
+
+        $registration = InvitationRegistration::forGuest($data['name'], $data['phone']);
+        $number = $registration->id;
+
+        // Aynı ad ve telefon daha önce kaydedildiyse forma ikinci satır yazılmaz; misafir mevcut numarasını alır.
+        if ($registration->recorded_at) {
+            return response()->json(['ok' => true, 'number' => $number, 'existing' => true]);
+        }
+
+        $name = mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], preg_replace('/\s+/u', ' ', trim($data['name']))));
+        $label = str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+
+        try {
+            $response = Http::asForm()->timeout(10)->post(
+                "https://docs.google.com/forms/d/e/{$form['id']}/formResponse",
+                // Formda ayrı bir "Davetiye No" sorusu yoksa numara ad hücresinin başına yazılır ("0007 - AD SOYAD").
+                [
+                    $form['name_field'] => filled($form['number_field']) ? $name : "{$label} - {$name}",
+                    $form['phone_field'] => trim($data['phone']),
+                    $form['age_field'] => $data['age'] < 18 ? "{$data['age']} — Veli: ".trim($data['guardian']) : (string) $data['age'],
+                ] + (filled($form['number_field']) ? [$form['number_field'] => $label] : []),
+            );
+        } catch (Throwable $e) {
+            Log::error('Mekke\'nin Fethi davetiyesi: Google Form\'a ulaşılamadı.', ['error' => $e->getMessage()]);
+
+            return $this->unavailable();
+        }
+
+        if (! $response->successful()) {
+            Log::error('Mekke\'nin Fethi davetiyesi: Google Form kaydı reddetti.', ['status' => $response->status()]);
+
+            return $this->unavailable();
+        }
+
+        $registration->update(['recorded_at' => now()]);
+
+        return response()->json(['ok' => true, 'number' => $number, 'existing' => false]);
+    }
+
+    private function unavailable(): JsonResponse
+    {
+        return response()->json(['message' => 'Kaydınız şu anda alınamadı. Lütfen biraz sonra tekrar deneyin.'], 503);
+    }
+}

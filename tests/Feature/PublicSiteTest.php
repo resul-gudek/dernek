@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Models\VolunteerApplication;
 use App\Settings\GeneralSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
@@ -30,7 +31,7 @@ class PublicSiteTest extends TestCase
         $this->assertSame('corlu-subesi-acildi', $post->slug);
 
         foreach (['/', '/haberler', '/duyurular', '/etkinlikler', '/galeri', '/faaliyet-raporlari', '/iletisim',
-            '/uyelik-basvurusu', '/kvkk', '/ara?q=Piknik', '/uye/giris', '/sitemap.xml',
+            '/uyelik-basvurusu', '/kvkk', '/mekkeninfethi', '/ara?q=Piknik', '/uye/giris', '/sitemap.xml',
             route('posts.show', $post), route('posts.show', $announcement), route('posts.show', $event), route('posts.tag', 'haber')] as $url) {
             $this->get($url)->assertOk();
         }
@@ -90,6 +91,57 @@ class PublicSiteTest extends TestCase
         // Bot tuzağı doluysa kayıt oluşmaz
         $this->post(route('volunteer.submit'), $data + ['website' => 'http://spam.test'])->assertSessionHas('success');
         $this->assertSame(1, VolunteerApplication::count());
+    }
+
+    public function test_invitation_entry_is_written_to_google_form(): void
+    {
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
+        Http::fake(['docs.google.com/*' => Http::response('ok')]);
+
+        $this->postJson(route('mekkeninfethi.store'), ['name' => ' ali  ışık ', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])
+            ->assertOk()->assertJson(['ok' => true, 'number' => 1]);
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://docs.google.com/forms/d/e/FORM123/formResponse'
+            && $request->body() === http_build_query(['entry.1' => 'ALİ IŞIK', 'entry.2' => '0532 111 22 33', 'entry.4' => '30', 'entry.3' => '0001']));
+
+        // Her yeni kayıt sıradaki numarayı alır
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Veli Kaya', 'phone' => '0533 222 33 44', 'age' => 16, 'guardian' => 'Ahmet Kaya 0532 000 00 00', 'terms' => true])->assertJson(['number' => 2]);
+        Http::assertSent(fn ($request) => str_contains(urldecode($request->body()), 'entry.4=16 — Veli: Ahmet Kaya 0532 000 00 00'));
+        // Aynı ad + telefon (farklı yazılsa da) mevcut numarayı alır ve forma ikinci satır yazılmaz
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'ALİ ışık', 'phone' => '+90 532 111 22 33', 'age' => 30, 'terms' => true])
+            ->assertJson(['number' => 1, 'existing' => true]);
+        Http::assertSentCount(2);
+        // Aynı telefondaki farklı isim yeni kayıttır
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ayşe Işık', 'phone' => '0532 111 22 33', 'age' => 28, 'terms' => true])
+            ->assertJson(['number' => 3, 'existing' => false]);
+        Http::assertSentCount(3);
+
+        // Geçersiz girişler Google'a gönderilmez
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Al', 'phone' => 'abc'])->assertJsonValidationErrors(['name', 'phone', 'age', 'terms']);
+        // Ad soyad iki kelime ve yalnızca harf olmalı (tabloya formül yazılamaz); bot tuzağı doluysa kayıt alınmaz
+        foreach (['Ali', '=HYPERLINK("x") a', 'Ali 123'] as $bad) {
+            $this->postJson(route('mekkeninfethi.store'), ['name' => $bad, 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true])->assertJsonValidationErrors(['name']);
+        }
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Bot Kaya', 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true, 'website' => 'http://spam.test'])->assertStatus(503);
+        // 18 yaşından küçükse veli bilgisi zorunludur
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Kaya', 'phone' => '0534 111 22 33', 'age' => 15])->assertJsonValidationErrors(['guardian']);
+        Http::assertSentCount(3);
+
+        // "Davetiye No" sorusu tanımlı değilse numara ad hücresine yazılır
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM456', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => null]]);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Demir', 'phone' => '0535 111 22 33', 'age' => 30, 'terms' => true])->assertOk();
+        Http::assertSent(fn ($request) => str_contains(urldecode($request->body()), 'entry.1=0004 - CAN DEMİR') && ! str_contains($request->body(), 'entry.3'));
+    }
+
+    public function test_invitation_fails_when_google_form_does_not_record(): void
+    {
+        // Google kaydı reddederse veya ayar eksikse misafire hata döner (davetiye kayıtsız verilmez)
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
+        Http::fake(['docs.google.com/*' => Http::response('', 400)]);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
+
+        config(['services.mekkeninfethi_form.id' => null]);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
     }
 
     public function test_responses_carry_security_headers_and_sitemap_lists_new_pages(): void

@@ -5,8 +5,8 @@ namespace Database\Seeders;
 use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\Post;
-use App\Models\Tag;
 use App\Models\Selection;
+use App\Models\Tag;
 use App\Settings\ContactSettings;
 use App\Settings\GeneralSettings;
 use Illuminate\Database\Seeder;
@@ -84,10 +84,17 @@ class AgdSeeder extends Seeder
                 .'<p>Millî Gençlik Vakfı (MGV) ile çocukluk yıllarında, büyüdüğü mahalle temsilciliğindeki yaz etkinliklerinde tanıştı. Ortaokul yıllarında Üsküdar MGV faaliyetlerinde aktif rol alırken, lise yıllarında sınıf ve okul başkanlığı görevlerini üstlendi. Henüz 18 yaşındayken, üniversite eğitimi için gittiği Sinop\'ta Anadolu Gençlik Derneği (AGD) Sinop Şube Başkanlığı görevini yürüttü.</p>'
                 .'<p>Özel bir firmanın Tekirdağ\'daki yatırımları nedeniyle 2008 yılında kente yerleşti. AGD Tekirdağ Şubesinde birçok komisyonda aktif görevler üstlenen Olcay Sercan, 2014 yılından bu yana AGD Tekirdağ Şube Başkanlığı görevini sürdürmektedir. Hâlen Süleymanpaşa Belediye Başkanlığı bünyesinde görev yapmakta olan Olcay Sercan, evli ve üç çocuk babasıdır.</p>',
         ]);
+        if (! $provincial->hasMedia('cover')) {
+            $provincial->addMedia(__DIR__.'/content/il-baskani.jpg')->preservingOriginal()->toMediaCollection('cover');
+        }
+
         $district = Page::firstOrCreate(['slug' => 'ilce-baskani'], [
             'title' => 'İlçe Başkanı',
             'is_published' => true,
-            'content' => '<h2>Resul GÜDEK</h2><p>Anadolu Gençlik Derneği Çorlu İlçe Başkanı.</p>',
+            'content' => '<h2>Resul GÜDEK</h2>'
+                .'<p>1996 yılında Kastamonu’nun Tosya ilçesinde doğan Resul Güdek, ilkokul ve ortaokul eğitimini İstanbul’un Üsküdar ilçesinde, lise eğitimini Tosya Anadolu Lisesinde tamamladı. Tekirdağ Namık Kemal Üniversitesi Bilgisayar Mühendisliği Bölümünden mezun oldu.</p>'
+                .'<p>Üniversite yıllarında Anadolu Gençlik Derneği (AGD) Üniversite Başkanlığı görevini üstlendi. Saadet Partisi Gençlik Kolları Genel Merkezinde çeşitli görevlerde bulundu ve Saadet Partisi Tekirdağ İl Gençlik Kolları Başkanlığı yaptı.</p>'
+                .'<p>Resul Güdek, evli ve bir çocuk babasıdır.</p>',
         ]);
 
         // Genel merkez tüzüğü (agd.org.tr/tuzuk) — yerel kopya.
@@ -113,7 +120,7 @@ class AgdSeeder extends Seeder
             ]);
         }
 
-        $unitsHtml ='<p>Temsilciliğimiz aşağıdaki birimler (komisyonlar) aracılığıyla faaliyet göstermektedir:</p><ul>'
+        $unitsHtml = '<p>Temsilciliğimiz aşağıdaki birimler (komisyonlar) aracılığıyla faaliyet göstermektedir:</p><ul>'
             .collect(self::UNITS)->map(fn ($u) => "<li>{$u}</li>")->implode('')
             .'</ul>';
         $units = Page::updateOrCreate(['slug' => 'birimler'], ['title' => 'Birimler', 'is_published' => true, 'content' => $unitsHtml]);

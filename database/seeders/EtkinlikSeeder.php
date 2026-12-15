@@ -46,6 +46,23 @@ class EtkinlikSeeder extends Seeder
                 'image' => 'suur-dersleri.jpg',
             ],
             [
+                'title' => 'Mekke’nin Fethi ve Kudüs Gecesi',
+                'starts_at' => '2026-12-31 20:00',
+                'location' => 'Çorlu Halk Eğitim Merkezi',
+                'is_featured' => true,
+                'excerpt' => 'Mekke’nin Fethi’nin 1396. yılında, fethin ruhunu ve Kudüs sevdasını hep birlikte yaşayacağımız geceye bütün halkımız davetlidir. Geceye katılan 1 kişiye Umre ziyareti hediye!',
+                'content' => '<p>Mekke’nin Fethi’nin <strong>1396. yıl dönümünde</strong>, yılın son gecesini fethin müjdesiyle karşılıyoruz. Anadolu Gençlik Derneği ve Millî Gençlik Vakfı Çorlu Temsilciliği olarak düzenlediğimiz <strong>Mekke’nin Fethi ve Kudüs Gecesi</strong>’nde, Mekke’nin fethinden aldığımız ilhamla Kudüs’ün özgürlüğü için dualarımızı birleştiriyoruz.</p>'
+                    .'<h3>Programda Neler Var?</h3>'
+                    .'<ul><li>📖 <strong>Kur’an-ı Kerim Tilaveti:</strong> Kur’an-ı Kerimi Güzel Okuma Türkiye İkincisi Canpolat Akgül</li>'
+                    .'<li>🎤 <strong>Konuşmacı:</strong> Serhat Akçay</li>'
+                    .'<li>🎶 <strong>Tasavvuf Konseri</strong></li>'
+                    .'<li>🎸 <strong>Murat Göktaş ve Genç İmam Hatipliler</strong></li></ul>'
+                    .'<ul><li>📅 <strong>Tarih:</strong> 31 Aralık 2026, Perşembe</li><li>⏰ <strong>Saat:</strong> 20.00</li><li>📍 <strong>Yer:</strong> Çorlu Halk Eğitim Merkezi</li></ul>'
+                    .'<p>🕋 Gecemize katılan misafirlerimiz arasından <strong>1 kişiye Umre ziyareti</strong> hediye edilecektir. Çekilişe katılmak için <a href="/mekkeninfethi">davetiyenizi buradan alabilirsiniz</a>.</p>'
+                    .'<p>Ailenizi ve dostlarınızı da alın gelin; bu anlamlı gecede buluşalım.</p>',
+                'image' => 'mekkenin-fethi-ve-kudus-gecesi.jpg',
+            ],
+            [
                 'title' => 'Dijital Çağda Faizsiz Ekonomi Kongresi',
                 'starts_at' => '2026-12-11 09:00',
                 'ends_at' => '2026-12-12 18:00',

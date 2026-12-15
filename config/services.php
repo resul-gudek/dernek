@@ -28,6 +28,16 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    // Davetiye kayıtlarının yazıldığı Google Form: id, .../forms/d/e/{id}/viewform adresindeki değerdir;
+    // alanlar formdaki soruların "entry.123456" biçimindeki adlarıdır.
+    'mekkeninfethi_form' => [
+        'id' => env('MEKKENINFETHI_FORM_ID'),
+        'name_field' => env('MEKKENINFETHI_FORM_NAME_FIELD'),
+        'phone_field' => env('MEKKENINFETHI_FORM_PHONE_FIELD'),
+        'age_field' => env('MEKKENINFETHI_FORM_AGE_FIELD'),
+        'number_field' => env('MEKKENINFETHI_FORM_NUMBER_FIELD'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

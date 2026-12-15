@@ -7,6 +7,7 @@ use App\Http\Controllers\Member\PaymentController;
 use App\Http\Controllers\PaytrCallbackController;
 use App\Http\Controllers\Site\ContentController;
 use App\Http\Controllers\Site\FormController;
+use App\Http\Controllers\Site\InvitationController;
 use App\Http\Controllers\Site\SiteController;
 use App\Http\Middleware\CheckSiteMaintenance;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,8 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
     Route::get('sayfa/{page}', [SiteController::class, 'page'])->name('page');
     Route::get('kvkk', [SiteController::class, 'kvkk'])->name('kvkk');
     Route::get('ara', [SiteController::class, 'search'])->middleware('throttle:30,1')->name('search');
+    Route::get('mekkeninfethi', [InvitationController::class, 'show'])->name('mekkeninfethi');
+    Route::post('mekkeninfethi', [InvitationController::class, 'store'])->middleware('throttle:60,1')->name('mekkeninfethi.store');
     Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
     Route::get('gundem', [ContentController::class, 'feed'])->name('feed');

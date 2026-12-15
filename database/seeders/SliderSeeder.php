@@ -6,27 +6,43 @@ use App\Models\Slider;
 use Illuminate\Database\Seeder;
 
 /**
- * Anasayfa slider'ı: Siyer-i Nebi Yarışması.
+ * Anasayfa slider'ı: Mekke'nin Fethi ve Kudüs Gecesi, Siyer-i Nebi Yarışması.
  * Çalıştırma: php artisan db:seed --class=SliderSeeder
  */
 class SliderSeeder extends Seeder
 {
     public function run(): void
     {
-        $data = [
-            'eyebrow' => 'Kaybedeni Olmayan Yarışma',
-            'title' => 'Siyer-i Nebi Yarışması',
-            'subtitle' => 'Liseli gençler Efendimizin (s.a.v.) izinde! Peygamber Efendimiz’in örnek hayatını öğrenmek ve onun izinde yürümek için Türkiye genelindeki bütün liseli gençlerimizi davet ediyoruz.',
-            'link' => 'https://efendimizinizinde.com/bilgilendirme_formu',
-            'button_text' => 'Hemen Kayıt Ol',
-            'highlight' => '10 öğrenciye 1 haftalık Umre ödülü! Sınava giren tüm öğrenciler arasından kura ile, burs kapsamında verilecek.',
-            'facts' => ['Son Başvuru' => '20 Aralık 2026', 'Sınav Tarihi' => '26 Aralık 2026'],
-        ];
+        foreach ([
+            [
+                'eyebrow' => 'Fethin 1396. Yılı',
+                'title' => 'Mekke’nin Fethi ve Kudüs Gecesi',
+                'subtitle' => 'Kur’an tilaveti, konuşma ve tasavvuf konseriyle fethin ruhunu ve Kudüs sevdasını birlikte yaşayacağımız geceye bütün halkımız davetlidir. Çorlu Halk Eğitim Merkezi’nde buluşalım.',
+                'link' => '/mekkeninfethi',
+                'button_text' => 'Davetiyeni Al',
+                'highlight' => 'Geceye katılan misafirlerimiz arasından 1 kişiye Umre ziyareti hediye!',
+                'facts' => ['Tarih' => '31 Aralık 2026', 'Saat' => '20.00'],
+                'image' => 'etkinlikler/mekkenin-fethi-ve-kudus-gecesi.jpg',
+            ],
+            [
+                'eyebrow' => 'Kaybedeni Olmayan Yarışma',
+                'title' => 'Siyer-i Nebi Yarışması',
+                'subtitle' => 'Liseli gençler Efendimizin (s.a.v.) izinde! Peygamber Efendimiz’in örnek hayatını öğrenmek ve onun izinde yürümek için Türkiye genelindeki bütün liseli gençlerimizi davet ediyoruz.',
+                'link' => 'https://efendimizinizinde.com/bilgilendirme_formu',
+                'button_text' => 'Hemen Kayıt Ol',
+                'highlight' => '10 öğrenciye 1 haftalık Umre ödülü! Sınava giren tüm öğrenciler arasından kura ile, burs kapsamında verilecek.',
+                'facts' => ['Son Başvuru' => '20 Aralık 2026', 'Sınav Tarihi' => '26 Aralık 2026'],
+                'image' => 'siyer-i-nebi-yarismasi.jpg',
+            ],
+        ] as $sort => $data) {
+            $image = $data['image'];
+            unset($data['image']);
 
-        $slider = Slider::updateOrCreate(['title' => $data['title']], $data + ['sort' => 0, 'is_active' => true]);
+            $slider = Slider::updateOrCreate(['title' => $data['title']], $data + ['sort' => $sort, 'is_active' => true]);
 
-        if (! $slider->hasMedia('image')) {
-            $slider->addMedia(__DIR__.'/content/siyer-i-nebi-yarismasi.jpg')->preservingOriginal()->toMediaCollection('image');
+            if (! $slider->hasMedia('image')) {
+                $slider->addMedia(__DIR__.'/content/'.$image)->preservingOriginal()->toMediaCollection('image');
+            }
         }
     }
 }
