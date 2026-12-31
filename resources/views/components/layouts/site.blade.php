@@ -272,6 +272,9 @@
         </div>
     </footer>
 
+    {{-- Siteye ilk girişte açılan duyuru penceresi (süresi dolunca kendiliğinden kalkar) --}}
+    <x-notice-popup />
+
     {{-- Yüzen eylem düğmeleri --}}
     <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
         <button type="button" id="to-top" aria-label="Yukarı çık" class="pointer-events-none flex h-11 w-11 translate-y-3 items-center justify-center rounded-full bg-white text-brand-dark opacity-0 shadow-lg ring-1 ring-slate-200 transition hover:bg-slate-100">↑</button>

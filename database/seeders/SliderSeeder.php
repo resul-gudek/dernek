@@ -15,6 +15,16 @@ class SliderSeeder extends Seeder
     {
         foreach ([
             [
+                'eyebrow' => 'Sınav 26 Aralık Cumartesi',
+                'title' => 'Siyer-i Nebi Sınavı Çorlu’da',
+                'subtitle' => 'Siyer-i Nebi Yarışması sınavı Çorlu sınav merkezimiz olan Çorlu Ortaokulu’nda yapılacaktır. Tekirdağ’daki tüm sınav merkezleri için afişe göz atın.',
+                'link' => '/images/siyer-i-nebi-sinav-merkezleri.jpg',
+                'button_text' => 'Tüm Sınav Merkezleri',
+                'highlight' => 'Çorlu sınav merkezi: Çorlu Ortaokulu',
+                'facts' => ['Sınav Tarihi' => '26 Aralık 2026', 'Saat' => '11.00'],
+                'image' => 'siyer-i-nebi-sinav-merkezleri.jpg',
+            ],
+            [
                 'eyebrow' => 'Fethin 1396. Yılı',
                 'title' => 'Mekke’nin Fethi ve Kudüs Gecesi',
                 'subtitle' => 'Kur’an tilaveti, konuşma ve tasavvuf konseriyle fethin ruhunu ve Kudüs sevdasını birlikte yaşayacağımız geceye bütün halkımız davetlidir. Çorlu Halk Eğitim Merkezi’nde buluşalım.',
