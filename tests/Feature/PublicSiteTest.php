@@ -102,12 +102,12 @@ class PublicSiteTest extends TestCase
         $this->actingAs($this->adminUser())->get('/mekkeninfethi/cekilis')->assertOk()->assertSee('Umre Çekilişi')->assertSee('noindex', false);
     }
 
-    public function test_invitation_page_is_reachable_only_by_url_while_in_testing(): void
+    public function test_invitation_page_is_linked_from_home_slider(): void
     {
         (new SliderSeeder)->run();
 
         $this->get('/mekkeninfethi')->assertOk()->assertSee('noindex', false);
-        $this->get('/')->assertOk()->assertDontSee('/mekkeninfethi', false);
+        $this->get('/')->assertOk()->assertSee('href="/mekkeninfethi"', false)->assertSee('Davetiyeni Al');
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('mekkeninfethi', false);
     }
 
