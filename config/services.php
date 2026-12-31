@@ -36,6 +36,7 @@ return [
         'phone_field' => env('MEKKENINFETHI_FORM_PHONE_FIELD'),
         'age_field' => env('MEKKENINFETHI_FORM_AGE_FIELD'),
         'number_field' => env('MEKKENINFETHI_FORM_NUMBER_FIELD'),
+        'national_field' => env('MEKKENINFETHI_FORM_NATIONAL_FIELD'),
     ],
 
     'slack' => [

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\InvitationRegistration;
+use App\Models\Member;
+use App\Rules\TurkishNationalId;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,6 +39,8 @@ class InvitationController extends Controller
         $data = $request->validate([
             // Ad ve soyad: en az iki kelime, yalnızca harf (ve . ' -). Yanıt tablosuna formül ya da işaret yazılmasını da önler.
             'name' => ['required', 'string', 'max:40', 'regex:/^[\p{L}.\'’\-]+(?:\s+[\p{L}.\'’\-]+)+$/u'],
+            // Yabancı uyruklular T.C. kimlik yerine pasaport ya da yabancı kimlik numarası yazar
+            'national_id' => ['required', 'string', $request->boolean('foreign') ? 'regex:/^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/' : new TurkishNationalId],
             'phone' => ['required', 'string', 'max:20', 'regex:/^(?=(?:\D*\d){10,15}\D*$)[0-9 +()\-]+$/'],
             'age' => ['required', 'integer', 'between:1,120'],
             // 18 yaşından küçükler için veli adı ve telefonu
@@ -48,6 +52,8 @@ class InvitationController extends Controller
             'guardian.*' => '18 yaşından küçükler için veli adı ve telefonu gereklidir.',
             'name.*' => 'Lütfen adınızı ve soyadınızı yalnızca harflerle yazın.',
             'phone.*' => 'Geçerli bir telefon numarası girin.',
+            'national_id.required' => 'Kimlik ya da pasaport numaranızı yazın.',
+            'national_id.regex' => 'Geçerli bir pasaport ya da kimlik numarası girin.',
         ]);
 
         // Bot tuzağı doluysa kayıt oluşturulmaz
@@ -82,15 +88,34 @@ class InvitationController extends Controller
     private function record(InvitationRegistration $registration, array $data, array $form): JsonResponse
     {
         // Aynı ad ve telefon daha önce kaydedildiyse forma ikinci satır yazılmaz; misafir mevcut numarasını alır.
+        // Geçerli bir T.C. / yabancı kimlik numarası hangi seçenekle yazılırsa yazılsın aynı özeti alır;
+        // pasaport numarası boşluk, tire ve büyük/küçük harften bağımsızdır.
+        $identityNumber = strtoupper(str_replace([' ', '-'], '', $data['national_id']));
+        $nationalHash = Member::hashNationalId(TurkishNationalId::isValid($identityNumber) ? $identityNumber : "P:{$identityNumber}");
+
         if ($registration->recorded_at) {
+            if ($registration->national_hash !== null && $registration->national_hash !== $nationalHash) {
+                return $this->rejected('Bu ad ve telefonla daha önce farklı bir kimlik numarasıyla davetiye alınmış.');
+            }
+
+            if (! $registration->claimNationalId($nationalHash)) {
+                return $this->nationalIdTaken();
+            }
+
             return response()->json(['ok' => true, 'number' => $registration->number, 'existing' => true]);
         }
 
         $name = mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], preg_replace('/\s+/u', ' ', trim($data['name']))));
+        if (! $registration->claimNationalId($nationalHash)) {
+            return $this->nationalIdTaken();
+        }
+
         $number = $registration->reserveNumber();
 
         if ($number === null) {
-            return response()->json(['message' => 'Bu telefon numarasıyla en fazla '.InvitationRegistration::MAX_PER_PHONE.' davetiye alınabilir.'], 422);
+            $registration->release();
+
+            return $this->rejected('Bu telefon numarasıyla en fazla '.InvitationRegistration::MAX_PER_PHONE.' davetiye alınabilir.');
         }
 
         $label = str_pad((string) $number, 4, '0', STR_PAD_LEFT);
@@ -103,7 +128,9 @@ class InvitationController extends Controller
                     $form['name_field'] => filled($form['number_field']) ? $name : "{$label} - {$name}",
                     $form['phone_field'] => trim($data['phone']),
                     $form['age_field'] => $data['age'] < 18 ? "{$data['age']} — Veli: ".trim($data['guardian']) : (string) $data['age'],
-                ] + (filled($form['number_field']) ? [$form['number_field'] => $label] : []),
+                ] + (filled($form['number_field']) ? [$form['number_field'] => $label] : [])
+                  // Formda T.C. kimlik sorusu tanımlıysa numara oraya da yazılır
+                  + (filled($form['national_field'] ?? null) ? [$form['national_field'] => $identityNumber] : []),
             );
         } catch (Throwable $e) {
             Log::error('Mekke\'nin Fethi davetiyesi: Google Form\'a ulaşılamadı.', ['error' => $e->getMessage()]);
@@ -111,7 +138,7 @@ class InvitationController extends Controller
             // Bağlantı hiç kurulamadıysa numara geri bırakılır. Zaman aşımında satır yazılmış olabileceği için
             // numara bu misafirde kalır; aksi hâlde aynı numara iki kişiye verilebilirdi.
             if ($e instanceof ConnectionException && preg_match('/cURL error (6|7|35):/', $e->getMessage())) {
-                $registration->update(['number' => null]);
+                $registration->release();
             }
 
             return $this->unavailable();
@@ -119,7 +146,7 @@ class InvitationController extends Controller
 
         if (! $response->successful()) {
             Log::error('Mekke\'nin Fethi davetiyesi: Google Form kaydı reddetti.', ['status' => $response->status()]);
-            $registration->update(['number' => null]);
+            $registration->release();
 
             return $this->unavailable();
         }
@@ -127,6 +154,16 @@ class InvitationController extends Controller
         $registration->update(['recorded_at' => now()]);
 
         return response()->json(['ok' => true, 'number' => $number, 'existing' => false]);
+    }
+
+    private function nationalIdTaken(): JsonResponse
+    {
+        return $this->rejected('Bu kimlik numarasıyla daha önce davetiye alınmış. Davetiyenizi yeniden indirmek için ilk kayıttaki ad soyad ve telefonu yazın.');
+    }
+
+    private function rejected(string $message): JsonResponse
+    {
+        return response()->json(['message' => $message], 422);
     }
 
     private function unavailable(): JsonResponse

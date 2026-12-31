@@ -132,7 +132,7 @@ class PublicSiteTest extends TestCase
         config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
         Http::fakeSequence('docs.google.com/*')->push('ok')->push('hata', 500)->push('ok')->push('ok');
 
-        $register = fn (string $name) => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true]);
+        $register = fn (string $name) => $this->postJson(route('mekkeninfethi.store'), ['national_id' => $this->nationalId(crc32($name)), 'name' => $name, 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true]);
 
         $register('Ali Kaya')->assertJson(['number' => 1]);
         $register('Veli Kaya')->assertStatus(503); // Google reddetti: numara harcanmaz
@@ -145,7 +145,7 @@ class PublicSiteTest extends TestCase
         config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
         Http::fake(['docs.google.com/*' => Http::response('ok')]);
 
-        $register = fn (string $name, string $phone = '0532 111 22 33') => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'phone' => $phone, 'age' => 30, 'terms' => true]);
+        $register = fn (string $name, string $phone = '0532 111 22 33') => $this->postJson(route('mekkeninfethi.store'), ['national_id' => $this->nationalId(crc32($name)), 'name' => $name, 'phone' => $phone, 'age' => 30, 'terms' => true]);
 
         foreach (['Bir', 'İki', 'Üç', 'Dört', 'Beş', 'Altı'] as $name) {
             $register($name.' Kaya')->assertOk();
@@ -155,43 +155,80 @@ class PublicSiteTest extends TestCase
         $register('Yedi Kaya', '0533 111 22 33')->assertJson(['number' => 7]); // reddedilen deneme numara harcamaz
     }
 
+    public function test_invitation_rejects_a_national_id_used_twice(): void
+    {
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3', 'national_field' => 'entry.5']]);
+        Http::fakeSequence('docs.google.com/*')->push('hata', 500)->push('ok')->push('ok')->push('ok');
+
+        $register = fn (string $name, string $id, string $phone = '0532 111 22 33') => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'national_id' => $id, 'phone' => $phone, 'age' => 30, 'terms' => true]);
+        $id = $this->nationalId(1);
+
+        $register('Ali Kaya', '12345678901')->assertJsonValidationErrors('national_id');
+        $register('Yanlış Ad', $id)->assertStatus(503); // Google'a yazılamayan kayıt T.C. numarasını tutmaz
+        $register('Ali Kaya', $id)->assertOk()->assertJson(['number' => 1]);
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'entry.5='.$id));
+
+        $register('Veli Kaya', $id, '0533 000 00 00')->assertStatus(422); // aynı T.C. başka kişi
+        $register('Ali Kaya', $id)->assertOk()->assertJson(['number' => 1, 'existing' => true]);
+        $register('Ali Kaya', $this->nationalId(2))->assertStatus(422);
+        $register('Veli Kaya', $this->nationalId(2))->assertJson(['number' => 2]); // reddedilen deneme numara harcamaz
+        $this->assertDatabaseMissing('invitation_registrations', ['national_hash' => $id]);
+
+        // Yabancı uyruklu: pasaport numarası kabul edilir, farklı yazılışı ikinci davetiye vermez
+        $foreign = fn (string $name, string $passport) => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'foreign' => true, 'national_id' => $passport, 'phone' => '+963 944 123 456', 'age' => 30, 'terms' => true]);
+        $foreign('John Smith', 'AB')->assertJsonValidationErrors('national_id');
+        $foreign('John Smith', 'N 1234567')->assertOk()->assertJson(['number' => 3]);
+        $foreign('Jane Smith', 'n-1234567')->assertStatus(422);
+        $foreign('Jane Smith', $id)->assertStatus(422); // T.C. numarası bu seçenekle de tekrar kullanılamaz
+    }
+
+    /** Sıra numarasından geçerli (algoritmaya uyan) bir T.C. kimlik numarası üretir. */
+    private function nationalId(int $seed): string
+    {
+        $d = array_map('intval', str_split((string) (100000000 + $seed % 899999999)));
+        $d[] = ((($d[0] + $d[2] + $d[4] + $d[6] + $d[8]) * 7 - ($d[1] + $d[3] + $d[5] + $d[7])) % 10 + 10) % 10;
+        $d[] = array_sum($d) % 10;
+
+        return implode('', $d);
+    }
+
     public function test_invitation_entry_is_written_to_google_form(): void
     {
         config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
         Http::fake(['docs.google.com/*' => Http::response('ok')]);
 
-        $this->postJson(route('mekkeninfethi.store'), ['name' => ' ali  ışık ', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])
+        $this->postJson(route('mekkeninfethi.store'), ['name' => ' ali  ışık ', 'national_id' => '10000000146', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])
             ->assertOk()->assertJson(['ok' => true, 'number' => 1]);
 
         Http::assertSent(fn ($request) => $request->url() === 'https://docs.google.com/forms/d/e/FORM123/formResponse'
             && $request->body() === http_build_query(['entry.1' => 'ALİ IŞIK', 'entry.2' => '0532 111 22 33', 'entry.4' => '30', 'entry.3' => '0001']));
 
         // Her yeni kayıt sıradaki numarayı alır
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Veli Kaya', 'phone' => '0533 222 33 44', 'age' => 16, 'guardian' => 'Ahmet Kaya 0532 000 00 00', 'terms' => true])->assertJson(['number' => 2]);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Veli Kaya', 'national_id' => '10000000214', 'phone' => '0533 222 33 44', 'age' => 16, 'guardian' => 'Ahmet Kaya 0532 000 00 00', 'terms' => true])->assertJson(['number' => 2]);
         Http::assertSent(fn ($request) => str_contains(urldecode($request->body()), 'entry.4=16 — Veli: Ahmet Kaya 0532 000 00 00'));
         // Aynı ad + telefon (farklı yazılsa da) mevcut numarayı alır ve forma ikinci satır yazılmaz
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'ALİ ışık', 'phone' => '+90 532 111 22 33', 'age' => 30, 'terms' => true])
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'ALİ ışık', 'national_id' => '10000000146', 'phone' => '+90 532 111 22 33', 'age' => 30, 'terms' => true])
             ->assertJson(['number' => 1, 'existing' => true]);
         Http::assertSentCount(2);
         // Aynı telefondaki farklı isim yeni kayıttır
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ayşe Işık', 'phone' => '0532 111 22 33', 'age' => 28, 'terms' => true])
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ayşe Işık', 'national_id' => '10000000382', 'phone' => '0532 111 22 33', 'age' => 28, 'terms' => true])
             ->assertJson(['number' => 3, 'existing' => false]);
         Http::assertSentCount(3);
 
         // Geçersiz girişler Google'a gönderilmez
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Al', 'phone' => 'abc'])->assertJsonValidationErrors(['name', 'phone', 'age', 'terms']);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Al', 'national_id' => '10000000450', 'phone' => 'abc'])->assertJsonValidationErrors(['name', 'phone', 'age', 'terms']);
         // Ad soyad iki kelime ve yalnızca harf olmalı (tabloya formül yazılamaz); bot tuzağı doluysa kayıt alınmaz
         foreach (['Ali', '=HYPERLINK("x") a', 'Ali 123'] as $bad) {
-            $this->postJson(route('mekkeninfethi.store'), ['name' => $bad, 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true])->assertJsonValidationErrors(['name']);
+            $this->postJson(route('mekkeninfethi.store'), ['name' => $bad, 'national_id' => '10000000528', 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true])->assertJsonValidationErrors(['name']);
         }
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Bot Kaya', 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true, 'website' => 'http://spam.test'])->assertStatus(503);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Bot Kaya', 'national_id' => '10000000696', 'phone' => '0536 111 22 33', 'age' => 30, 'terms' => true, 'website' => 'http://spam.test'])->assertStatus(503);
         // 18 yaşından küçükse veli bilgisi zorunludur
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Kaya', 'phone' => '0534 111 22 33', 'age' => 15])->assertJsonValidationErrors(['guardian']);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Kaya', 'national_id' => '10000000764', 'phone' => '0534 111 22 33', 'age' => 15])->assertJsonValidationErrors(['guardian']);
         Http::assertSentCount(3);
 
         // "Davetiye No" sorusu tanımlı değilse numara ad hücresine yazılır
         config(['services.mekkeninfethi_form' => ['id' => 'FORM456', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => null]]);
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Demir', 'phone' => '0535 111 22 33', 'age' => 30, 'terms' => true])->assertOk();
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Can Demir', 'national_id' => '10000000832', 'phone' => '0535 111 22 33', 'age' => 30, 'terms' => true])->assertOk();
         Http::assertSent(fn ($request) => str_contains(urldecode($request->body()), 'entry.1=0004 - CAN DEMİR') && ! str_contains($request->body(), 'entry.3'));
     }
 
@@ -200,10 +237,10 @@ class PublicSiteTest extends TestCase
         // Google kaydı reddederse veya ayar eksikse misafire hata döner (davetiye kayıtsız verilmez)
         config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
         Http::fake(['docs.google.com/*' => Http::response('', 400)]);
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'national_id' => '10000009088', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
 
         config(['services.mekkeninfethi_form.id' => null]);
-        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
+        $this->postJson(route('mekkeninfethi.store'), ['name' => 'Ali Işık', 'national_id' => '10000009088', 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true])->assertStatus(503);
     }
 
     public function test_responses_carry_security_headers_and_sitemap_lists_new_pages(): void

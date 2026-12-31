@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class InvitationRegistration extends Model
 {
-    protected $fillable = ['identity_hash', 'phone_hash', 'number', 'recorded_at'];
+    protected $fillable = ['identity_hash', 'national_hash', 'phone_hash', 'number', 'recorded_at'];
 
     protected function casts(): array
     {
@@ -54,6 +55,30 @@ class InvitationRegistration extends Model
 
             return $this->number;
         }, 3);
+    }
+
+    /** T.C. kimlik özetini bu kayda bağlar; başka bir kayıtta kullanılıyorsa false döner. */
+    public function claimNationalId(string $hash): bool
+    {
+        if ($this->national_hash === $hash) {
+            return true;
+        }
+
+        try {
+            $this->update(['national_hash' => $hash]);
+        } catch (UniqueConstraintViolationException) {
+            $this->refresh();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Forma yazılamayan kaydın numarasını ve T.C. kimlik bağını geri bırakır. */
+    public function release(): void
+    {
+        $this->update(['number' => null, 'national_hash' => null]);
     }
 
     private static function smallestFreeNumber(): int

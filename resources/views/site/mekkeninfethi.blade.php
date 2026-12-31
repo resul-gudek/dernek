@@ -87,6 +87,7 @@
         .terms summary { cursor: pointer; font-weight: 600; color: #f1c75b; }
         .terms ol { margin: 12px 0 0; padding-left: 20px; color: rgba(255, 255, 255, .8); line-height: 1.55; }
         .terms li + li { margin-top: 6px; }
+        .terms a { color: #f1c75b; }
         .check { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; font-weight: 500; font-size: .9rem; cursor: pointer; }
         .check input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; padding: 0; accent-color: #f1c75b; }
         input::placeholder { color: rgba(255, 255, 255, .4); text-transform: none; font-weight: 500; }
@@ -152,6 +153,14 @@
             <input id="name" name="name" type="text" maxlength="40" autocomplete="name" autocapitalize="characters"
                    spellcheck="false" placeholder="Adınız Soyadınız" required autofocus>
 
+            <label for="national-id" id="national-id-label">T.C. Kimlik No</label>
+            <input id="national-id" name="national_id" type="text" maxlength="11" inputmode="numeric" autocomplete="off"
+                   placeholder="11 haneli numaranız" required>
+            <label class="check" for="foreign">
+                <input id="foreign" name="foreign" type="checkbox">
+                <span>Yabancı uyrukluyum (pasaport numarası yazacağım) · Foreign national</span>
+            </label>
+
             <label for="phone">Telefon</label>
             <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel"
                    placeholder="05xx xxx xx xx" required>
@@ -169,21 +178,35 @@
                     <li>Katılım ücretsizdir. Davetiyesini bu sayfadan alan ve geceye katılan herkes çekilişe dahildir.</li>
                     <li>Çekilişte 1 kişiye umre verilir; 1 asil ve 3 yedek numara çekilir.</li>
                     <li>Çekiliş gece sonunda salonda, katılımcıların önünde yapılır. Numarası okunduğunda salonda bulunmayan kişi çekilişten çıkarılır ve yerine yeniden çekiliş yapılır.</li>
-                    <li>Her kişi tek davetiye numarasıyla katılır. Aynı kişiye ait birden fazla numara varsa yalnızca ilki geçerlidir.</li>
+                    <li>Her kişi tek davetiye numarasıyla katılır. Her T.C. kimlik (yabancı uyruklularda pasaport) numarasıyla yalnızca bir davetiye alınabilir; aynı kişiye ait birden fazla numara varsa yalnızca ilki geçerlidir.</li>
                     <li>Davetiyedeki ad soyad, kazananın kimliğindeki ad soyadla aynı olmalıdır. Davetiye başkasına devredilemez.</li>
                     <li>Ödül nakde çevrilemez ve başkasına devredilemez.</li>
-                    <li>Ad, telefon ve yaş bilgileri yalnızca etkinlik ve çekiliş için kullanılır; kazananın adı ve numarası duyurulabilir.</li>
+                    <li>Ad, kimlik ya da pasaport numarası, telefon ve yaş bilgileri yalnızca etkinlik ve çekiliş için kullanılır; kazananın adı ve numarası duyurulabilir.</li>
+                </ol>
+            </details>
+            <details class="terms">
+                <summary>Kişisel Verilerin Korunması (KVKK) Aydınlatma Metni</summary>
+                <ol>
+                    <li>Veri sorumlusu Anadolu Gençlik Derneği Çorlu Temsilciliği’dir.</li>
+                    <li>Ad soyad, telefon, yaş (18 yaşından küçükler için veli bilgisi) ve davetiye numaranız yalnızca etkinlik organizasyonu ve umre çekilişi için işlenir. Reklam ya da başka bir amaçla kullanılmaz, satılmaz.</li>
+                    @if (filled(config('services.mekkeninfethi_form.national_field')))
+                        <li>T.C. kimlik ya da pasaport numaranız, aynı kişinin ikinci kez kayıt olmasını önlemek ve kazananın kimliğini doğrulamak için işlenir.</li>
+                    @else
+                        <li>T.C. kimlik ya da pasaport numaranız yalnızca aynı kişinin ikinci kez kayıt olmasını önlemek için kullanılır; numaranın kendisi kaydedilmez, ondan üretilen geri okunamayan bir doğrulama kodu tutulur.</li>
+                    @endif
+                    <li>Kayıtlar Google Formlar hizmetinde (sunucuları yurt dışında olabilir) ve derneğin web sunucusunda tutulur; yasal zorunluluk dışında başka kimseyle paylaşılmaz.</li>
+                    <li>Çekilişte kazananın ve yedeklerin adı ile davetiye numarası salonda duyurulabilir.</li>
+                    <li>Bilgileriniz etkinlik ve çekiliş işlemleri tamamlandıktan sonra silinir.</li>
+                    <li>6698 sayılı Kanun’un 11. maddesindeki haklarınız (bilgi isteme, düzeltme, silme) için <a href="{{ route('contact') }}" target="_blank" rel="noopener">iletişim sayfasından</a> başvurabilirsiniz. Ayrıntılar: <a href="{{ route('kvkk') }}" target="_blank" rel="noopener">KVKK sayfası</a>.</li>
                 </ol>
             </details>
             <label class="check" for="terms">
                 <input id="terms" name="terms" type="checkbox" required>
-                <span>Çekiliş şartlarını okudum, kabul ediyorum.</span>
+                <span>Çekiliş şartlarını ve KVKK aydınlatma metnini okudum, kabul ediyorum.</span>
             </label>
 
             <button id="submit" type="submit" disabled>Kayıt Ol</button>
             <div id="error" class="error" role="alert"></div>
-            <p class="note">Bilgileriniz yalnızca etkinlik organizasyonu için kaydedilir.
-                <a href="{{ route('kvkk') }}" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a></p>
         </form>
     </main>
 
@@ -201,6 +224,8 @@
             var form = document.getElementById('form');
             var input = document.getElementById('name');
             var phone = document.getElementById('phone');
+            var nationalId = document.getElementById('national-id');
+            var foreign = document.getElementById('foreign');
             var age = document.getElementById('age');
             var guardian = document.getElementById('guardian');
             var guardianRow = document.getElementById('guardian-row');
@@ -264,6 +289,17 @@
                 return String(number).padStart(4, '0'); // 3.000 bilete kadar: 0001 … 3000
             }
 
+            // Sunucudaki TurkishNationalId kuralıyla aynıdır.
+            function nationalIdValid() {
+                var v = nationalId.value.trim();
+                if (foreign.checked) return /^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/.test(v);
+                if (!/^[1-9]\d{10}$/.test(v)) return false;
+                var d = v.split('').map(Number);
+                var tenth = ((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10;
+                var sum = d.slice(0, 10).reduce(function (a, b) { return a + b; }, 0);
+                return d[9] === (tenth + 10) % 10 && d[10] === sum % 10;
+            }
+
             function phoneValid() {
                 var digits = phone.value.replace(/\D/g, '').length;
                 return digits >= 10 && digits <= 15 && /^[0-9 +()\-]+$/.test(phone.value.trim());
@@ -284,7 +320,7 @@
 
             function refresh() {
                 guardianRow.hidden = !isMinor();
-                button.disabled = sending || !ready || !nameValid() || !phoneValid() || !ageValid() || !terms.checked;
+                button.disabled = sending || !ready || !nameValid() || !nationalIdValid() || !phoneValid() || !ageValid() || !terms.checked;
                 error.textContent = '';
                 info.textContent = '';
                 number = null; // bilgiler değişti; numara yeni kayıtla yeniden verilir
@@ -346,6 +382,8 @@
                     },
                     body: JSON.stringify({
                         name: name,
+                        national_id: nationalId.value.trim(),
+                        foreign: foreign.checked,
                         phone: phone.value.trim(),
                         age: ageValue(),
                         guardian: isMinor() ? guardian.value.trim() : null,
@@ -379,6 +417,10 @@
                 var name = cleanName();
                 if (!ready || !nameValid()) {
                     error.textContent = 'Lütfen adınızı ve soyadınızı yalnızca harflerle yazın.';
+                    return;
+                }
+                if (!nationalIdValid()) {
+                    error.textContent = foreign.checked ? 'Geçerli bir pasaport ya da kimlik numarası girin.' : 'Geçerli bir T.C. kimlik numarası girin.';
                     return;
                 }
                 if (!phoneValid()) {
@@ -460,6 +502,17 @@
 
             input.addEventListener('input', refresh);
             phone.addEventListener('input', refresh);
+            nationalId.addEventListener('input', refresh);
+            // Yabancı uyruklu seçilince alan pasaport numarasına göre değişir
+            foreign.addEventListener('change', function () {
+                var on = foreign.checked;
+                document.getElementById('national-id-label').textContent = on ? 'Pasaport / Kimlik No' : 'T.C. Kimlik No';
+                nationalId.placeholder = on ? 'Pasaport numaranız' : '11 haneli numaranız';
+                nationalId.maxLength = on ? 20 : 11;
+                nationalId.inputMode = on ? 'text' : 'numeric';
+                nationalId.value = '';
+                refresh();
+            });
             age.addEventListener('input', refresh);
             terms.addEventListener('change', refresh);
             guardian.addEventListener('input', refresh);
