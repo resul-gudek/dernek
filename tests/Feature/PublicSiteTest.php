@@ -107,7 +107,7 @@ class PublicSiteTest extends TestCase
         (new SliderSeeder)->run();
 
         $this->get('/mekkeninfethi')->assertOk()->assertSee('noindex', false);
-        $this->get('/')->assertOk()->assertSee('href="/mekkeninfethi"', false)->assertSee('Davetiyeni Al');
+        $this->get('/')->assertOk()->assertSee('href="/mekkeninfethi"', false)->assertSee('Davetiye Al · E-Bilet');
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('mekkeninfethi', false);
     }
 

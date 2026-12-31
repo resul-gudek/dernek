@@ -19,7 +19,7 @@ class SliderSeeder extends Seeder
                 'title' => 'Mekke’nin Fethi ve Kudüs Gecesi',
                 'subtitle' => 'Kur’an tilaveti, konuşma ve tasavvuf konseriyle fethin ruhunu ve Kudüs sevdasını birlikte yaşayacağımız geceye bütün halkımız davetlidir. Çorlu Halk Eğitim Merkezi’nde buluşalım.',
                 'link' => '/mekkeninfethi',
-                'button_text' => 'Davetiyeni Al',
+                'button_text' => 'Davetiye Al · E-Bilet',
                 'highlight' => 'Geceye katılan misafirlerimiz arasından 1 kişiye Umre ziyareti hediye!',
                 'facts' => ['Tarih' => '31 Aralık 2026', 'Saat' => '20.00'],
                 'image' => 'etkinlikler/mekkenin-fethi-ve-kudus-gecesi.jpg',

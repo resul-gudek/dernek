@@ -19,16 +19,16 @@
             ['fa-solid fa-kaaba', 'right-[5%] top-[12%] text-3xl text-[#ffbf00]', 8, -4],
             ['fa-solid fa-heart', 'right-[9%] bottom-[16%] text-2xl text-[#ff7a7b]', 9, -1],
             ['fa-solid fa-star-and-crescent', 'right-[44%] top-[40%] hidden text-2xl text-white/50 lg:block', 13, -6],
-            ['fa-solid fa-feather-pointed', 'left-[30%] bottom-[8%] text-2xl text-[#ff7a7b]/80', 10, -7],
         ] as [$icon, $pos, $dur, $delay])
             <i class="hero-drift absolute {{ $icon }} {{ $pos }}" style="--t:{{ $dur }}s;--dl:{{ $delay }}s"></i>
         @endforeach
     </div>
 
-    <div class="relative h-[600px] md:h-[640px]">
+    {{-- Slaytlar aynı hücrede üst üste durur; yükseklik en uzun slayta göre uzar, dar ekranda düğme kesilmez. --}}
+    <div class="relative grid min-h-[600px] grid-cols-1 md:min-h-[640px]">
         @foreach ($slides as $i => $slide)
             @php($image = $slide->thumbUrl('image'))
-            <article class="hero-slide absolute inset-0" @if ($i === 0) data-active @endif
+            <article class="hero-slide relative min-w-0 [grid-area:1/1]" @if ($i === 0) data-active @endif
                      aria-roledescription="slide" aria-label="{{ $i + 1 }} / {{ $slides->count() }}" @if ($i) aria-hidden="true" @endif>
                 <div class="container-site relative z-30 grid h-full items-center gap-10 pt-10 md:grid-cols-[1.15fr_1fr] @if ($multi) pb-28 md:pb-24 @else pb-10 @endif">
                     <div>
@@ -62,7 +62,7 @@
                         <div class="hero-in mt-8 flex flex-wrap gap-3 [--d:460ms]">
                             @if ($slide->link)
                                 <a href="{{ $slide->link }}" @if ($slide->isExternalLink()) target="_blank" rel="noopener" @endif
-                                   class="group inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-brand-dark shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:shadow-xl">
+                                   class="group inline-flex items-center gap-2 rounded-full bg-accent px-9 py-4 text-lg font-extrabold uppercase tracking-wide md:px-12 md:py-5 md:text-xl text-brand-dark shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:shadow-xl">
                                     {{ $slide->button_text ?: 'Detaylı Bilgi' }}
                                     <span class="transition group-hover:translate-x-1">→</span>
                                 </a>
