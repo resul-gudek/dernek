@@ -17,6 +17,10 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // İstek sınırı sayaçlarının deposu (boşsa varsayılan depo). Canlıda 'file': veritabanı deposu
+    // yoğunlukta kilitlenip (deadlock) isteklere 500 döndürüyordu.
+    'limiter' => env('CACHE_LIMITER'),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

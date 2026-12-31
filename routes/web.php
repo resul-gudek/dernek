@@ -21,7 +21,9 @@ Route::middleware(CheckSiteMaintenance::class)->group(function () {
     Route::get('kvkk', [SiteController::class, 'kvkk'])->name('kvkk');
     Route::get('ara', [SiteController::class, 'search'])->middleware('throttle:30,1')->name('search');
     Route::get('mekkeninfethi', [InvitationController::class, 'show'])->name('mekkeninfethi');
-    Route::post('mekkeninfethi', [InvitationController::class, 'store'])->middleware('throttle:60,1')->name('mekkeninfethi.store');
+    Route::post('mekkeninfethi', [InvitationController::class, 'store'])->middleware('throttle:600,1')->name('mekkeninfethi.store');
+    // Umre çekilişi ekranı: yalnızca yönetim paneline girebilen kullanıcılar
+    Route::get('mekkeninfethi/cekilis', [InvitationController::class, 'draw'])->middleware('auth')->name('mekkeninfethi.draw');
     Route::get('sitemap.xml', [SiteController::class, 'sitemap'])->name('sitemap');
 
     Route::get('gundem', [ContentController::class, 'feed'])->name('feed');

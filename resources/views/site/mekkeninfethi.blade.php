@@ -163,17 +163,15 @@
                 <label for="guardian">Veli Adı Soyadı ve Telefonu</label>
                 <input id="guardian" name="guardian" type="text" maxlength="100" placeholder="Veli adı soyadı, telefonu">
             </div>
-            <details class="terms">
+            <details class="terms" open>
                 <summary>Umre Çekilişi Şartları</summary>
                 <ol>
                     <li>Katılım ücretsizdir. Davetiyesini bu sayfadan alan ve geceye katılan herkes çekilişe dahildir.</li>
                     <li>Çekilişte 1 kişiye umre verilir; 1 asil ve 3 yedek numara çekilir.</li>
-                    <li>Çekiliş gece sonunda salonda, katılımcıların önünde yapılır. Numarası okunduğunda salonda bulunmayan kişinin hakkı sıradaki yedeğe geçer.</li>
+                    <li>Çekiliş gece sonunda salonda, katılımcıların önünde yapılır. Numarası okunduğunda salonda bulunmayan kişi çekilişten çıkarılır ve yerine yeniden çekiliş yapılır.</li>
                     <li>Her kişi tek davetiye numarasıyla katılır. Aynı kişiye ait birden fazla numara varsa yalnızca ilki geçerlidir.</li>
                     <li>Davetiyedeki ad soyad, kazananın kimliğindeki ad soyadla aynı olmalıdır. Davetiye başkasına devredilemez.</li>
                     <li>Ödül nakde çevrilemez ve başkasına devredilemez.</li>
-                    <li>Kazananın pasaport, vize ve sağlık durumu seyahate uygun olmalıdır; aksi hâlde hak sıradaki yedeğe geçer.</li>
-                    <li>Düzenleme kurulu üyeleri ve birinci derece yakınları çekilişe katılamaz.</li>
                     <li>Ad, telefon ve yaş bilgileri yalnızca etkinlik ve çekiliş için kullanılır; kazananın adı ve numarası duyurulabilir.</li>
                 </ol>
             </details>
@@ -323,7 +321,22 @@
             }
 
             // Kaydı sunucuya gönderir (sunucu Google Form'a yazar); hata varsa gösterilecek iletiyle reddeder.
-            function register(name) {
+            // Yoğunlukta sunucu tek tük isteği düşürebiliyor, uzun süre açık kalan sayfanın oturumu da dolabiliyor:
+            // bu durumlarda misafire hata göstermeden yeniden denenir. Aynı ad ve telefon hep aynı numarayı
+            // aldığı için yeniden göndermek güvenlidir.
+            var RETRY_STATUS = [419, 500, 502, 503, 504, 508];
+            var RETRY_DELAYS = [1500, 4000];
+
+            // Oturum jetonunu sayfayı yeniden yüklemeden tazeler; yazılan bilgiler kaybolmaz.
+            function refreshToken() {
+                return fetch(SHARE_URL, { cache: 'no-store' }).then(function (res) { return res.text(); }).then(function (html) {
+                    var meta = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="csrf-token"]');
+                    if (meta) document.querySelector('meta[name="csrf-token"]').content = meta.content;
+                }).catch(function () {});
+            }
+
+            function register(name, attempt) {
+                attempt = attempt || 0;
                 return fetch(form.action, {
                     method: 'POST',
                     headers: {
@@ -341,12 +354,17 @@
                     })
                 }).then(function (res) {
                     if (res.ok) return res.json().then(function (body) { number = body.number; existing = !!body.existing; });
+                    if (RETRY_STATUS.indexOf(res.status) !== -1 && attempt < RETRY_DELAYS.length) {
+                        return new Promise(function (resolve) { setTimeout(resolve, RETRY_DELAYS[attempt]); })
+                            .then(res.status === 419 ? refreshToken : null)
+                            .then(function () { return register(name, attempt + 1); });
+                    }
                     return res.json().catch(function () { return {}; }).then(function (body) {
                         var first = body.errors && Object.keys(body.errors)[0];
                         var message = first ? body.errors[first][0]
                             : res.status === 419 ? 'Oturum süresi doldu. Lütfen sayfayı yenileyip tekrar deneyin.'
                             : res.status === 429 ? 'Çok fazla deneme yapıldı. Lütfen bir dakika sonra tekrar deneyin.'
-                            : res.status === 503 && body.message ? body.message
+                            : (res.status === 503 || res.status === 422) && body.message ? body.message
                             : 'Kaydınız alınamadı. Lütfen tekrar deneyin.';
                         throw new Error(message);
                     });

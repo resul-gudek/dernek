@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Models\InvitationRegistration;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -20,6 +22,14 @@ class InvitationController extends Controller
     public function show(): View
     {
         return view('site.mekkeninfethi');
+    }
+
+    /** Umre çekilişi ekranı. Katılımcı listesi tarayıcıda yüklenen dosyadan okunur; burada veri tutulmaz. */
+    public function draw(Request $request): View
+    {
+        abort_unless($request->user()->roles()->exists(), 403);
+
+        return view('site.mekkeninfethi-cekilis');
     }
 
     public function store(Request $request): JsonResponse
@@ -54,14 +64,35 @@ class InvitationController extends Controller
         }
 
         $registration = InvitationRegistration::forGuest($data['name'], $data['phone']);
-        $number = $registration->id;
 
+        // Aynı misafirin eşzamanlı iki isteği forma iki satır yazmasın
+        $lock = Cache::lock("invitation:{$registration->identity_hash}", 30);
+
+        if (! $lock->get()) {
+            return response()->json(['message' => 'Kaydınız işleniyor. Lütfen birkaç saniye sonra tekrar deneyin.'], 503);
+        }
+
+        try {
+            return $this->record($registration->refresh(), $data, $form);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function record(InvitationRegistration $registration, array $data, array $form): JsonResponse
+    {
         // Aynı ad ve telefon daha önce kaydedildiyse forma ikinci satır yazılmaz; misafir mevcut numarasını alır.
         if ($registration->recorded_at) {
-            return response()->json(['ok' => true, 'number' => $number, 'existing' => true]);
+            return response()->json(['ok' => true, 'number' => $registration->number, 'existing' => true]);
         }
 
         $name = mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], preg_replace('/\s+/u', ' ', trim($data['name']))));
+        $number = $registration->reserveNumber();
+
+        if ($number === null) {
+            return response()->json(['message' => 'Bu telefon numarasıyla en fazla '.InvitationRegistration::MAX_PER_PHONE.' davetiye alınabilir.'], 422);
+        }
+
         $label = str_pad((string) $number, 4, '0', STR_PAD_LEFT);
 
         try {
@@ -77,11 +108,18 @@ class InvitationController extends Controller
         } catch (Throwable $e) {
             Log::error('Mekke\'nin Fethi davetiyesi: Google Form\'a ulaşılamadı.', ['error' => $e->getMessage()]);
 
+            // Bağlantı hiç kurulamadıysa numara geri bırakılır. Zaman aşımında satır yazılmış olabileceği için
+            // numara bu misafirde kalır; aksi hâlde aynı numara iki kişiye verilebilirdi.
+            if ($e instanceof ConnectionException && preg_match('/cURL error (6|7|35):/', $e->getMessage())) {
+                $registration->update(['number' => null]);
+            }
+
             return $this->unavailable();
         }
 
         if (! $response->successful()) {
             Log::error('Mekke\'nin Fethi davetiyesi: Google Form kaydı reddetti.', ['status' => $response->status()]);
+            $registration->update(['number' => null]);
 
             return $this->unavailable();
         }

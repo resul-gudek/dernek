@@ -8,6 +8,7 @@ use App\Models\Member;
 use App\Models\Page;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Settings\GeneralSettings;
 use Database\Seeders\SliderSeeder;
@@ -94,6 +95,13 @@ class PublicSiteTest extends TestCase
         $this->assertSame(1, VolunteerApplication::count());
     }
 
+    public function test_draw_page_is_only_for_panel_users(): void
+    {
+        $this->get('/mekkeninfethi/cekilis')->assertRedirect(route('filament.admin.auth.login'));
+        $this->actingAs(User::factory()->create())->get('/mekkeninfethi/cekilis')->assertForbidden();
+        $this->actingAs($this->adminUser())->get('/mekkeninfethi/cekilis')->assertOk()->assertSee('Umre Çekilişi')->assertSee('noindex', false);
+    }
+
     public function test_invitation_page_is_reachable_only_by_url_while_in_testing(): void
     {
         (new SliderSeeder)->run();
@@ -101,6 +109,50 @@ class PublicSiteTest extends TestCase
         $this->get('/mekkeninfethi')->assertOk()->assertSee('noindex', false);
         $this->get('/')->assertOk()->assertDontSee('/mekkeninfethi', false);
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('mekkeninfethi', false);
+    }
+
+    public function test_exam_notice_popup_and_slide_show_until_27_december(): void
+    {
+        (new SliderSeeder)->run();
+
+        $this->travelTo('2026-12-27 23:30');
+        $this->get('/')->assertOk()
+            ->assertSee('id="notice-popup"', false)
+            ->assertSee('Çorlu Ortaokulu')
+            ->assertSee('Siyer-i Nebi Sınavı Çorlu’da');
+
+        $this->travelTo('2026-12-28 00:00:01');
+        $this->get('/')->assertOk()
+            ->assertDontSee('id="notice-popup"', false)
+            ->assertDontSee('notice-popup:', false);
+    }
+
+    public function test_invitation_numbers_are_not_skipped(): void
+    {
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
+        Http::fakeSequence('docs.google.com/*')->push('ok')->push('hata', 500)->push('ok')->push('ok');
+
+        $register = fn (string $name) => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'phone' => '0532 111 22 33', 'age' => 30, 'terms' => true]);
+
+        $register('Ali Kaya')->assertJson(['number' => 1]);
+        $register('Veli Kaya')->assertStatus(503); // Google reddetti: numara harcanmaz
+        $register('Can Kaya')->assertJson(['number' => 2]);
+        $register('Veli Kaya')->assertJson(['number' => 3]);
+    }
+
+    public function test_invitation_limit_per_phone(): void
+    {
+        config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3']]);
+        Http::fake(['docs.google.com/*' => Http::response('ok')]);
+
+        $register = fn (string $name, string $phone = '0532 111 22 33') => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'phone' => $phone, 'age' => 30, 'terms' => true]);
+
+        foreach (['Bir', 'İki', 'Üç', 'Dört', 'Beş', 'Altı'] as $name) {
+            $register($name.' Kaya')->assertOk();
+        }
+        $register('Yedi Kaya', '+90 532 111 22 33')->assertStatus(422);
+        $register('Bir Kaya')->assertOk()->assertJson(['number' => 1, 'existing' => true]); // mevcut davetiye yine alınır
+        $register('Yedi Kaya', '0533 111 22 33')->assertJson(['number' => 7]); // reddedilen deneme numara harcamaz
     }
 
     public function test_invitation_entry_is_written_to_google_form(): void
