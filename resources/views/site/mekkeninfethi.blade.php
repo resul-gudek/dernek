@@ -158,7 +158,7 @@
                    placeholder="11 haneli numaranız" required>
             <label class="check" for="foreign">
                 <input id="foreign" name="foreign" type="checkbox">
-                <span>Yabancı uyrukluyum (pasaport numarası yazacağım) · Foreign national</span>
+                <span>Yabancı uyrukluyum · Foreign national</span>
             </label>
 
             <label for="phone">Telefon</label>
@@ -178,7 +178,7 @@
                     <li>Katılım ücretsizdir. Davetiyesini bu sayfadan alan ve geceye katılan herkes çekilişe dahildir.</li>
                     <li>Çekilişte 1 kişiye umre verilir; 1 asil ve 3 yedek numara çekilir.</li>
                     <li>Çekiliş gece sonunda salonda, katılımcıların önünde yapılır. Numarası okunduğunda salonda bulunmayan kişi çekilişten çıkarılır ve yerine yeniden çekiliş yapılır.</li>
-                    <li>Her kişi tek davetiye numarasıyla katılır. Her T.C. kimlik (yabancı uyruklularda pasaport) numarasıyla yalnızca bir davetiye alınabilir; aynı kişiye ait birden fazla numara varsa yalnızca ilki geçerlidir.</li>
+                    <li>Her kişi tek davetiye numarasıyla katılır. Her T.C. kimlik (yabancı uyruklularda pasaport) numarasıyla yalnızca bir davetiye alınabilir; aynı kişiye ait birden fazla numara varsa yalnızca ilki geçerlidir. Pasaport numarası yazmayan yabancı uyruklular her telefon numarasıyla yalnızca bir davetiye alabilir.</li>
                     <li>Davetiyedeki ad soyad, kazananın kimliğindeki ad soyadla aynı olmalıdır. Davetiye başkasına devredilemez.</li>
                     <li>Ödül nakde çevrilemez ve başkasına devredilemez.</li>
                     <li>Ad, kimlik ya da pasaport numarası, telefon ve yaş bilgileri yalnızca etkinlik ve çekiliş için kullanılır; kazananın adı ve numarası duyurulabilir.</li>
@@ -292,7 +292,7 @@
             // Sunucudaki TurkishNationalId kuralıyla aynıdır.
             function nationalIdValid() {
                 var v = nationalId.value.trim();
-                if (foreign.checked) return /^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/.test(v);
+                if (foreign.checked) return v === '' || /^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/.test(v);
                 if (!/^[1-9]\d{10}$/.test(v)) return false;
                 var d = v.split('').map(Number);
                 var tenth = ((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10;
@@ -506,8 +506,8 @@
             // Yabancı uyruklu seçilince alan pasaport numarasına göre değişir
             foreign.addEventListener('change', function () {
                 var on = foreign.checked;
-                document.getElementById('national-id-label').textContent = on ? 'Pasaport / Kimlik No' : 'T.C. Kimlik No';
-                nationalId.placeholder = on ? 'Pasaport numaranız' : '11 haneli numaranız';
+                document.getElementById('national-id-label').textContent = on ? 'Pasaport No (bilmiyorsanız boş bırakın)' : 'T.C. Kimlik No';
+                nationalId.placeholder = on ? 'Passport number (optional)' : '11 haneli numaranız';
                 nationalId.maxLength = on ? 20 : 11;
                 nationalId.inputMode = on ? 'text' : 'numeric';
                 nationalId.value = '';

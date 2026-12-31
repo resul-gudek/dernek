@@ -39,8 +39,10 @@ class InvitationController extends Controller
         $data = $request->validate([
             // Ad ve soyad: en az iki kelime, yalnızca harf (ve . ' -). Yanıt tablosuna formül ya da işaret yazılmasını da önler.
             'name' => ['required', 'string', 'max:40', 'regex:/^[\p{L}.\'’\-]+(?:\s+[\p{L}.\'’\-]+)+$/u'],
-            // Yabancı uyruklular T.C. kimlik yerine pasaport ya da yabancı kimlik numarası yazar
-            'national_id' => ['required', 'string', $request->boolean('foreign') ? 'regex:/^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/' : new TurkishNationalId],
+            // Yabancı uyruklular T.C. kimlik yerine pasaport / yabancı kimlik numarası yazar; bilmiyorsa boş bırakır
+            'national_id' => $request->boolean('foreign')
+                ? ['nullable', 'string', 'regex:/^(?=.*\d)[A-Za-z0-9 \-]{5,20}$/']
+                : ['required', 'string', new TurkishNationalId],
             'phone' => ['required', 'string', 'max:20', 'regex:/^(?=(?:\D*\d){10,15}\D*$)[0-9 +()\-]+$/'],
             'age' => ['required', 'integer', 'between:1,120'],
             // 18 yaşından küçükler için veli adı ve telefonu
@@ -90,10 +92,21 @@ class InvitationController extends Controller
         // Aynı ad ve telefon daha önce kaydedildiyse forma ikinci satır yazılmaz; misafir mevcut numarasını alır.
         // Geçerli bir T.C. / yabancı kimlik numarası hangi seçenekle yazılırsa yazılsın aynı özeti alır;
         // pasaport numarası boşluk, tire ve büyük/küçük harften bağımsızdır.
-        $identityNumber = strtoupper(str_replace([' ', '-'], '', $data['national_id']));
-        $nationalHash = Member::hashNationalId(TurkishNationalId::isValid($identityNumber) ? $identityNumber : "P:{$identityNumber}");
+        $identityNumber = strtoupper(str_replace([' ', '-'], '', (string) ($data['national_id'] ?? '')));
+        // Numara yazmayan yabancı uyrukluda telefon tekildir: özet telefondan üretilir
+        $phoneOnly = $identityNumber === '';
+        $nationalHash = Member::hashNationalId(match (true) {
+            $phoneOnly => 'T:'.substr(preg_replace('/\D/', '', $data['phone']), -10),
+            TurkishNationalId::isValid($identityNumber) => $identityNumber,
+            default => "P:{$identityNumber}",
+        });
 
         if ($registration->recorded_at) {
+            // Numara yazmadan dönen yabancı uyruklu, aynı ad ve telefonla davetiyesini yeniden alır
+            if ($phoneOnly) {
+                return response()->json(['ok' => true, 'number' => $registration->number, 'existing' => true]);
+            }
+
             if ($registration->national_hash !== null && $registration->national_hash !== $nationalHash) {
                 return $this->rejected('Bu ad ve telefonla daha önce farklı bir kimlik numarasıyla davetiye alınmış.');
             }
@@ -107,15 +120,15 @@ class InvitationController extends Controller
 
         $name = mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], preg_replace('/\s+/u', ' ', trim($data['name']))));
         if (! $registration->claimNationalId($nationalHash)) {
-            return $this->nationalIdTaken();
+            return $phoneOnly ? $this->phoneTaken() : $this->nationalIdTaken();
         }
 
-        $number = $registration->reserveNumber();
+        $number = $registration->reserveNumber($phoneOnly ? 1 : InvitationRegistration::MAX_PER_PHONE);
 
         if ($number === null) {
             $registration->release();
 
-            return $this->rejected('Bu telefon numarasıyla en fazla '.InvitationRegistration::MAX_PER_PHONE.' davetiye alınabilir.');
+            return $phoneOnly ? $this->phoneTaken() : $this->rejected('Bu telefon numarasıyla en fazla '.InvitationRegistration::MAX_PER_PHONE.' davetiye alınabilir.');
         }
 
         $label = str_pad((string) $number, 4, '0', STR_PAD_LEFT);
@@ -130,7 +143,7 @@ class InvitationController extends Controller
                     $form['age_field'] => $data['age'] < 18 ? "{$data['age']} — Veli: ".trim($data['guardian']) : (string) $data['age'],
                 ] + (filled($form['number_field']) ? [$form['number_field'] => $label] : [])
                   // Formda T.C. kimlik sorusu tanımlıysa numara oraya da yazılır
-                  + (filled($form['national_field'] ?? null) ? [$form['national_field'] => $identityNumber] : []),
+                  + (filled($form['national_field'] ?? null) && $identityNumber !== '' ? [$form['national_field'] => $identityNumber] : []),
             );
         } catch (Throwable $e) {
             Log::error('Mekke\'nin Fethi davetiyesi: Google Form\'a ulaşılamadı.', ['error' => $e->getMessage()]);
@@ -159,6 +172,11 @@ class InvitationController extends Controller
     private function nationalIdTaken(): JsonResponse
     {
         return $this->rejected('Bu kimlik numarasıyla daha önce davetiye alınmış. Davetiyenizi yeniden indirmek için ilk kayıttaki ad soyad ve telefonu yazın.');
+    }
+
+    private function phoneTaken(): JsonResponse
+    {
+        return $this->rejected('Bu telefon numarasıyla daha önce davetiye alınmış. Pasaport numarası yazmadan her telefonla yalnızca bir davetiye alınabilir.');
     }
 
     private function rejected(string $message): JsonResponse

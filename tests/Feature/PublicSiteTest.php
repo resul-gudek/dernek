@@ -158,7 +158,7 @@ class PublicSiteTest extends TestCase
     public function test_invitation_rejects_a_national_id_used_twice(): void
     {
         config(['services.mekkeninfethi_form' => ['id' => 'FORM123', 'name_field' => 'entry.1', 'phone_field' => 'entry.2', 'age_field' => 'entry.4', 'number_field' => 'entry.3', 'national_field' => 'entry.5']]);
-        Http::fakeSequence('docs.google.com/*')->push('hata', 500)->push('ok')->push('ok')->push('ok');
+        Http::fakeSequence('docs.google.com/*')->push('hata', 500)->push('ok')->push('ok')->push('ok')->push('ok');
 
         $register = fn (string $name, string $id, string $phone = '0532 111 22 33') => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'national_id' => $id, 'phone' => $phone, 'age' => 30, 'terms' => true]);
         $id = $this->nationalId(1);
@@ -180,6 +180,13 @@ class PublicSiteTest extends TestCase
         $foreign('John Smith', 'N 1234567')->assertOk()->assertJson(['number' => 3]);
         $foreign('Jane Smith', 'n-1234567')->assertStatus(422);
         $foreign('Jane Smith', $id)->assertStatus(422); // T.C. numarası bu seçenekle de tekrar kullanılamaz
+
+        // Pasaport numarasını bilmeyen yabancı uyruklu: telefon tekildir
+        $noPassport = fn (string $name, string $phone) => $this->postJson(route('mekkeninfethi.store'), ['name' => $name, 'foreign' => true, 'national_id' => '', 'phone' => $phone, 'age' => 30, 'terms' => true]);
+        $noPassport('Omar Ali', '0532 111 22 33')->assertStatus(422); // telefonda başka davetiye var
+        $noPassport('Omar Ali', '0555 000 00 01')->assertOk()->assertJson(['number' => 4]);
+        $noPassport('Sara Ali', '+90 555 000 00 01')->assertStatus(422);
+        $noPassport('Omar Ali', '0555 000 00 01')->assertOk()->assertJson(['number' => 4, 'existing' => true]);
     }
 
     /** Sıra numarasından geçerli (algoritmaya uyan) bir T.C. kimlik numarası üretir. */

@@ -39,14 +39,14 @@ class InvitationRegistration extends Model
      * Kayda boştaki en küçük numarayı verir (varsa mevcut numarasını döndürür). Böylece geri bırakılan
      * numara sıradaki misafire geçer. Telefonun davetiye sınırı dolmuşsa null döner. İlk satır kilitlenerek eşzamanlı istekler sıraya sokulur.
      */
-    public function reserveNumber(): ?int
+    public function reserveNumber(int $maxPerPhone = self::MAX_PER_PHONE): ?int
     {
-        return DB::transaction(function () {
+        return DB::transaction(function () use ($maxPerPhone) {
             static::orderBy('id')->lockForUpdate()->first();
             $this->refresh();
 
             if ($this->number === null) {
-                if (static::where('phone_hash', $this->phone_hash)->whereNotNull('number')->count() >= self::MAX_PER_PHONE) {
+                if (static::where('phone_hash', $this->phone_hash)->whereNotNull('number')->count() >= $maxPerPhone) {
                     return null;
                 }
 
